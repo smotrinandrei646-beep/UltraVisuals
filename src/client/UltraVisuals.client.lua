@@ -226,9 +226,13 @@ local activeSlider = nil
 local networkEnabled = true
 local localEffects = {}
 local savedLighting = nil
+local savedFov = nil
+local hideOtherTags = false
 local crosshairLabel = nil
 local fpsLabel = nil
 local monitorLabel = nil
+local cinematicTop = nil
+local cinematicBottom = nil
 
 local definitions = {
     {page = "Visuals", name = "Motion Blur", description = "Soft camera blur effect", adjustable = true},
@@ -237,6 +241,9 @@ local definitions = {
     {page = "Visuals", name = "Night Mode", description = "Dark violet color grading", adjustable = true},
     {page = "Visuals", name = "Crosshair", description = "Small centered screen crosshair", adjustable = true},
     {page = "Visuals", name = "FPS Counter", description = "Show live client frame rate", adjustable = true},
+    {page = "Visuals", name = "Depth of Field", description = "Local cinematic focus blur", adjustable = true},
+    {page = "Visuals", name = "Sun Rays", description = "Local sunlight glow", adjustable = true},
+    {page = "Visuals", name = "Color Correction", description = "Adjust local color grading", adjustable = true},
     {page = "Cosmetics", name = "Purple Aura", description = "Replicated violet character aura", cosmetic = "PurpleAura", adjustable = true},
     {page = "Cosmetics", name = "Purple Pet", description = "A small floating purple companion", cosmetic = "PurplePet", adjustable = true},
     {page = "Cosmetics", name = "Angel Wings", description = "Neon wings attached to your character", cosmetic = "AngelWings", adjustable = true},
@@ -245,8 +252,14 @@ local definitions = {
     {page = "Cosmetics", name = "Ghost Companion", description = "A soft glowing ghost companion", cosmetic = "GhostCompanion", adjustable = true},
     {page = "Cosmetics", name = "Halo", description = "A floating neon halo above your head", cosmetic = "Halo", adjustable = true},
     {page = "Cosmetics", name = "Floating Crown", description = "A purple cosmetic crown", cosmetic = "FloatingCrown", adjustable = true},
+    {page = "Cosmetics", name = "Dog Companion", description = "A little purple dog companion", cosmetic = "DogCompanion", adjustable = true},
+    {page = "Cosmetics", name = "Butterfly Wings", description = "Translucent violet butterfly wings", cosmetic = "ButterflyWings", adjustable = true},
+    {page = "Cosmetics", name = "Floating Orbs", description = "Three glowing orbs around your avatar", cosmetic = "FloatingOrbs", adjustable = true},
+    {page = "Camera", name = "FOV Controller", description = "Adjust your local camera field of view", adjustable = true},
+    {page = "Camera", name = "Cinematic Bars", description = "Add black cinematic letterbox bars", adjustable = true},
     {page = "Optimizer", name = "Performance Monitor", description = "Show FPS and network ping; does not force graphics changes", adjustable = true},
     {page = "Settings", name = "Network Presence", description = "Show your UltraVisuals tag and shared cosmetics", adjustable = false},
+    {page = "Settings", name = "Hide Other Tags", description = "Hide UltraVisuals tags on other players locally", adjustable = false},
 }
 
 local function cosmeticPayload()
@@ -271,8 +284,118 @@ local function removeEffect(name)
     end
 end
 
+local function updateOtherTags()
+    for _, otherPlayer in ipairs(Players:GetPlayers()) do
+        if otherPlayer ~= player and otherPlayer.Character then
+            for _, item in ipairs(otherPlayer.Character:GetDescendants()) do
+                if item:IsA("BillboardGui") and item.Name == "UV_PlayerTag" then
+                    item.Enabled = not hideOtherTags
+                end
+            end
+        end
+    end
+end
+
+local function watchOtherPlayer(otherPlayer)
+    if otherPlayer == player then
+        return
+    end
+    local function watchCharacter(character)
+        character.DescendantAdded:Connect(function(item)
+            if item:IsA("BillboardGui") and item.Name == "UV_PlayerTag" then
+                item.Enabled = not hideOtherTags
+            end
+        end)
+        task.defer(updateOtherTags)
+    end
+    otherPlayer.CharacterAdded:Connect(watchCharacter)
+    if otherPlayer.Character then
+        watchCharacter(otherPlayer.Character)
+    end
+end
+
+for _, otherPlayer in ipairs(Players:GetPlayers()) do
+    watchOtherPlayer(otherPlayer)
+end
+Players.PlayerAdded:Connect(watchOtherPlayer)
+
 local function applyLocalFeature(name, state)
-    if name == "Motion Blur" then
+    if name == "Depth of Field" then
+        if state then
+            local depth = Lighting:FindFirstChild("UV_DepthOfField") or create("DepthOfFieldEffect", Lighting, {Name = "UV_DepthOfField"})
+            local amount = intensities[name] or 0.5
+            depth.FarIntensity = 0.25 + amount * 0.65
+            depth.NearIntensity = 0.1 + amount * 0.35
+            depth.FocusDistance = 30
+            depth.InFocusRadius = 18 - amount * 12
+        else
+            removeEffect("DepthOfField")
+        end
+    elseif name == "Sun Rays" then
+        if state then
+            local rays = Lighting:FindFirstChild("UV_SunRays") or create("SunRaysEffect", Lighting, {Name = "UV_SunRays"})
+            rays.Intensity = 0.03 + (intensities[name] or 0.5) * 0.17
+            rays.Spread = 0.65
+        else
+            removeEffect("SunRays")
+        end
+    elseif name == "Color Correction" then
+        if state then
+            local correction = Lighting:FindFirstChild("UV_ColorCorrection") or create("ColorCorrectionEffect", Lighting, {Name = "UV_ColorCorrection"})
+            local amount = intensities[name] or 0.5
+            correction.Brightness = -0.05 + amount * 0.1
+            correction.Contrast = amount * 0.28
+            correction.Saturation = -0.25 + amount * 0.7
+            correction.TintColor = Color3.fromRGB(224, 205, 255)
+        else
+            removeEffect("ColorCorrection")
+        end
+    elseif name == "FOV Controller" then
+        local camera = workspace.CurrentCamera
+        if camera then
+            if state then
+                if not savedFov then
+                    savedFov = camera.FieldOfView
+                end
+                camera.FieldOfView = math.clamp(70 + (intensities[name] or 0.5) * 25, 40, 110)
+            elseif savedFov then
+                camera.FieldOfView = savedFov
+                savedFov = nil
+            end
+        end
+    elseif name == "Cinematic Bars" then
+        if state then
+            local height = 18 + math.floor((intensities[name] or 0.5) * 72)
+            if not cinematicTop then
+                cinematicTop = create("Frame", gui, {
+                    Name = "UV_CinematicTop",
+                    Position = UDim2.new(0, 0, 0, 0),
+                    Size = UDim2.new(1, 0, 0, height),
+                    BackgroundColor3 = Color3.new(0, 0, 0),
+                    BorderSizePixel = 0,
+                    ZIndex = 15,
+                })
+                cinematicBottom = create("Frame", gui, {
+                    Name = "UV_CinematicBottom",
+                    AnchorPoint = Vector2.new(0, 1),
+                    Position = UDim2.new(0, 0, 1, 0),
+                    Size = UDim2.new(1, 0, 0, height),
+                    BackgroundColor3 = Color3.new(0, 0, 0),
+                    BorderSizePixel = 0,
+                    ZIndex = 15,
+                })
+            else
+                cinematicTop.Size = UDim2.new(1, 0, 0, height)
+                cinematicBottom.Size = UDim2.new(1, 0, 0, height)
+            end
+        else
+            if cinematicTop then cinematicTop:Destroy(); cinematicTop = nil end
+            if cinematicBottom then cinematicBottom:Destroy(); cinematicBottom = nil end
+        end
+    elseif name == "Hide Other Tags" then
+        hideOtherTags = state
+        updateOtherTags()
+    elseif name == "Motion Blur" then
         if state then
             local blur = Lighting:FindFirstChild("UV_MotionBlur") or create("BlurEffect", Lighting, {Name = "UV_MotionBlur"})
             blur.Size = 18 * (intensities[name] or 0.5)
@@ -836,7 +959,7 @@ local function createFeatureCard(definition, order)
     }
 end
 
-local tabNames = {"Dashboard", "Visuals", "Cosmetics", "Optimizer", "Favorites", "Settings"}
+local tabNames = {"Dashboard", "Visuals", "Camera", "Cosmetics", "Optimizer", "Favorites", "Settings"}
 local tabButtons = {}
 
 local function clearPage()

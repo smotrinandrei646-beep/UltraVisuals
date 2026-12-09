@@ -17,6 +17,9 @@ local allowedCosmetics = {
     GhostCompanion = true,
     Halo = true,
     FloatingCrown = true,
+    DogCompanion = true,
+    ButterflyWings = true,
+    FloatingOrbs = true,
 }
 
 local sessions = {}
@@ -221,10 +224,15 @@ local function addWings(character, root, intensity)
 end
 
 local function weldCosmeticPart(root, name, size, color, offset, shape, transparency)
-    local part = Instance.new("Part")
+    local part
+    if shape == "Wedge" then
+        part = Instance.new("WedgePart")
+    else
+        part = Instance.new("Part")
+        part.Shape = shape or Enum.PartType.Block
+    end
     part.Name = name
     part.Size = size
-    part.Shape = shape or Enum.PartType.Block
     part.Material = Enum.Material.Neon
     part.Color = color
     part.Transparency = transparency or 0
@@ -256,8 +264,8 @@ local function addCatCompanion(character, root, intensity)
         Enum.PartType.Ball
     )
     body.Name = "UV_CatBody"
-    weldCosmeticPart(root, "UV_CatEarL", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(1.88, 1.48, 0.5), Enum.PartType.Wedge)
-    weldCosmeticPart(root, "UV_CatEarR", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(2.32, 1.48, 0.5), Enum.PartType.Wedge)
+    weldCosmeticPart(root, "UV_CatEarL", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(1.88, 1.48, 0.5), "Wedge")
+    weldCosmeticPart(root, "UV_CatEarR", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(2.32, 1.48, 0.5), "Wedge")
     local light = Instance.new("PointLight")
     light.Name = "UV_CatGlow"
     light.Color = body.Color
@@ -317,8 +325,65 @@ local function addFloatingCrown(head, intensity)
             Vector3.new(0.2 * scale, 0.45 * scale, 0.2 * scale),
             crownColor,
             CFrame.new(index * 0.42 * scale, 1.05 * scale, 0),
-            Enum.PartType.Wedge
+            "Wedge"
         )
+    end
+end
+
+local function addDogCompanion(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local size = 0.55 + intensity * 0.35
+    local body = weldCosmeticPart(root, "UV_DogBody", Vector3.new(size * 1.35, size, size),
+        Color3.fromRGB(205, 165, 255), CFrame.new(-2.25, 0.9, 0.45), Enum.PartType.Ball)
+    weldCosmeticPart(root, "UV_DogSnout", Vector3.new(size * 0.55, size * 0.45, size * 0.55),
+        Color3.fromRGB(235, 220, 255), CFrame.new(-2.25, 0.78, 0.02), Enum.PartType.Ball)
+    weldCosmeticPart(root, "UV_DogEarL", Vector3.new(0.22, 0.45, 0.2), body.Color,
+        CFrame.new(-2.58, 1.32, 0.52), "Wedge")
+    weldCosmeticPart(root, "UV_DogEarR", Vector3.new(0.22, 0.45, 0.2), body.Color,
+        CFrame.new(-1.92, 1.32, 0.52), "Wedge")
+    local light = Instance.new("PointLight")
+    light.Name = "UV_DogGlow"
+    light.Color = body.Color
+    light.Range = 7
+    light.Brightness = 0.25 + intensity
+    light.Parent = body
+end
+
+local function addButterflyWings(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local wingLength = 0.9 + intensity * 0.9
+    for _, side in ipairs({-1, 1}) do
+        local upper = weldCosmeticPart(root, side < 0 and "UV_ButterflyUpperL" or "UV_ButterflyUpperR",
+            Vector3.new(0.18, wingLength, wingLength * 0.8), Color3.fromRGB(190, 120, 255),
+            CFrame.new(side * 0.9, 0.65, 0.9) * CFrame.Angles(math.rad(18), 0, math.rad(side * 34)), "Wedge", 0.16)
+        upper.Material = Enum.Material.Glass
+        local lower = weldCosmeticPart(root, side < 0 and "UV_ButterflyLowerL" or "UV_ButterflyLowerR",
+            Vector3.new(0.14, wingLength * 0.72, wingLength * 0.6), Color3.fromRGB(130, 95, 255),
+            CFrame.new(side * 0.78, -0.25, 0.95) * CFrame.Angles(math.rad(-12), 0, math.rad(side * 24)), "Wedge", 0.22)
+        lower.Material = Enum.Material.Glass
+    end
+end
+
+local function addFloatingOrbs(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local radius = 1.25 + intensity * 0.45
+    local colors = {
+        Color3.fromRGB(196, 181, 253),
+        Color3.fromRGB(168, 85, 247),
+        Color3.fromRGB(129, 140, 248),
+    }
+    for index = 1, 3 do
+        local angle = (math.pi * 2 / 3) * index
+        local offset = CFrame.new(math.cos(angle) * radius, 1.1, math.sin(angle) * radius)
+        local orb = weldCosmeticPart(root, "UV_Orb" .. tostring(index),
+            Vector3.new(0.22 + intensity * 0.18, 0.22 + intensity * 0.18, 0.22 + intensity * 0.18),
+            colors[index], offset, Enum.PartType.Ball)
+        local light = Instance.new("PointLight")
+        light.Name = "UV_OrbGlow"
+        light.Color = colors[index]
+        light.Range = 4 + intensity * 3
+        light.Brightness = 0.2 + intensity * 0.5
+        light.Parent = orb
     end
 end
 
@@ -447,6 +512,15 @@ local function applyCosmetics(player)
         end
         if head and state.cosmetics.FloatingCrown then
             addFloatingCrown(head, state.cosmetics.FloatingCrown)
+        end
+        if state.cosmetics.DogCompanion then
+            addDogCompanion(root, state.cosmetics.DogCompanion)
+        end
+        if state.cosmetics.ButterflyWings then
+            addButterflyWings(root, state.cosmetics.ButterflyWings)
+        end
+        if state.cosmetics.FloatingOrbs then
+            addFloatingOrbs(root, state.cosmetics.FloatingOrbs)
         end
     end
 
