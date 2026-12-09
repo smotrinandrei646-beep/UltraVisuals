@@ -44,6 +44,15 @@ local allowedFeatureNames = {
     ["Floating Crown"] = true,
     ["Performance Monitor"] = true,
     ["Network Presence"] = true,
+    ["Depth of Field"] = true,
+    ["Sun Rays"] = true,
+    ["Color Correction"] = true,
+    ["FOV Controller"] = true,
+    ["Cinematic Bars"] = true,
+    ["Hide Other Tags"] = true,
+    ["Dog Companion"] = true,
+    ["Butterfly Wings"] = true,
+    ["Floating Orbs"] = true,
 }
 
 local remoteFolder = ReplicatedStorage:FindFirstChild(REMOTE_FOLDER_NAME)
