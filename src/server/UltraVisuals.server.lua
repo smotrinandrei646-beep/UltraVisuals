@@ -84,6 +84,7 @@ configRemote.OnServerInvoke = function(player, action, payload)
             keybinds = {},
             bindModes = {},
             intensities = {},
+            favorites = {},
             savedAt = os.time(),
         }
 
@@ -105,6 +106,9 @@ configRemote.OnServerInvoke = function(player, action, payload)
             end
             if typeof(payload.intensities) == "table" and typeof(payload.intensities[name]) == "number" then
                 clean.intensities[name] = math.clamp(payload.intensities[name], 0, 1)
+            end
+            if typeof(payload.favorites) == "table" and typeof(payload.favorites[name]) == "boolean" then
+                clean.favorites[name] = payload.favorites[name]
             end
         end
 

@@ -9,9 +9,9 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 - Dark Purple GUI with Dashboard, Visuals, Cosmetics, Optimizer and Settings.
 - Responsive UI scaling for smaller screens.
 - Search and RightShift show/hide.
-- Per-feature toggles, keybinds, Toggle/Hold modes and intensity sliders.
+- Per-feature toggles, keybinds, Toggle/Hold modes, intensity sliders and favorites.
 - Keybind conflict prevention; Backspace clears a key while assigning a bind.
-- Profile Save/Load/Reset stored per Roblox UserId using DataStore.
+- Profile Save/Load/Reset and favorites stored per Roblox UserId using DataStore.\n- Favorites tab and a floating UV button to reopen the panel after hiding it.
 - Local effects: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair and FPS Counter.
 - Network cosmetics: Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo and Floating Crown.
 - OWNER title is checked on the server against username `nnnnjsxcnkjwdc`; title display name is `Pizza_loveer`.

@@ -216,6 +216,7 @@ local enabled = {}
 local keybinds = {}
 local bindModes = {}
 local intensities = {}
+local favorites = {}
 local cards = {}
 local activePage = "Dashboard"
 local waitingForBind = nil
@@ -579,11 +580,13 @@ local function makeConfigPayload()
         keybinds = {},
         bindModes = {},
         intensities = {},
+        favorites = {},
     }
     for _, definition in ipairs(definitions) do
         payload.enabled[definition.name] = enabled[definition.name] == true
         payload.bindModes[definition.name] = bindModes[definition.name] or "Toggle"
         payload.intensities[definition.name] = intensities[definition.name] or 0.5
+        payload.favorites[definition.name] = favorites[definition.name] == true
         if keybinds[definition.name] then
             payload.keybinds[definition.name] = keybinds[definition.name].Name
         end
@@ -635,6 +638,11 @@ local function loadProfile()
     for name, amount in pairs(data.intensities or {}) do
         if typeof(amount) == "number" then
             intensities[name] = math.clamp(amount, 0, 1)
+        end
+    end
+    for name, isFavorite in pairs(data.favorites or {}) do
+        if typeof(isFavorite) == "boolean" then
+            favorites[name] = isFavorite
         end
     end
 
@@ -799,14 +807,34 @@ local function createFeatureCard(definition, order)
         createSettingsPopup(definition)
     end)
 
+    local favoriteButton = create("TextButton", card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -202, 0.5, 0),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = panel,
+        Text = favorites[definition.name] and "★" or "☆",
+        Font = Enum.Font.GothamBold,
+        TextSize = 17,
+        TextColor3 = purpleSoft,
+    })
+    corner(favoriteButton, 8)
+    favoriteButton.MouseButton1Click:Connect(function()
+        favorites[definition.name] = not favorites[definition.name]
+        favoriteButton.Text = favorites[definition.name] and "★" or "☆"
+        if activePage == "Favorites" and not favorites[definition.name] then
+            renderPage("Favorites")
+        end
+    end)
+
     cards[definition.name] = {
         frame = card,
         toggle = toggle,
         bind = bind,
+        favorite = favoriteButton,
     }
 end
 
-local tabNames = {"Dashboard", "Visuals", "Cosmetics", "Optimizer", "Settings"}
+local tabNames = {"Dashboard", "Visuals", "Cosmetics", "Optimizer", "Favorites", "Settings"}
 local tabButtons = {}
 
 local function clearPage()
@@ -894,7 +922,9 @@ local function renderPage(pageName)
     end
     local order = pageName == "Settings" and 1 or 0
     for _, definition in ipairs(definitions) do
-        if definition.page == pageName then
+        local shouldShow = definition.page == pageName
+            or (pageName == "Favorites" and favorites[definition.name] == true)
+        if shouldShow then
             order += 1
             createFeatureCard(definition, order)
             if enabled[definition.name] then
@@ -952,12 +982,64 @@ local closeButton = create("TextButton", header, {
 })
 corner(closeButton, 8)
 
+local mobileToggle = create("TextButton", gui, {
+    Name = "UltraVisualsOpen",
+    AnchorPoint = Vector2.new(0, 1),
+    Position = UDim2.new(0, 18, 1, -18),
+    Size = UDim2.fromOffset(54, 42),
+    BackgroundColor3 = panel,
+    Text = "UV",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 16,
+    TextColor3 = purpleSoft,
+    Visible = false,
+    ZIndex = 30,
+})
+corner(mobileToggle, 12)
+stroke(mobileToggle, purple, 1.4, 0.08)
+
 local function setPanelVisible(state)
     main.Visible = state
+    mobileToggle.Visible = not state
 end
+
+mobileToggle.MouseButton1Click:Connect(function()
+    setPanelVisible(true)
+end)
 
 closeButton.MouseButton1Click:Connect(function()
     setPanelVisible(false)
+end)
+
+pageTitle.Active = true
+local dragStart = nil
+local dragOrigin = nil
+local draggingMain = false
+pageTitle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingMain = true
+        dragStart = input.Position
+        dragOrigin = main.Position
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if draggingMain and dragStart and dragOrigin
+        and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            dragOrigin.X.Scale,
+            dragOrigin.X.Offset + delta.X,
+            dragOrigin.Y.Scale,
+            dragOrigin.Y.Offset + delta.Y
+        )
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingMain = false
+        dragStart = nil
+        dragOrigin = nil
+    end
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
