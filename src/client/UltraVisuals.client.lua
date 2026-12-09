@@ -18,6 +18,7 @@ local muted = Color3.fromRGB(155, 142, 173)
 
 local remotes = ReplicatedStorage:WaitForChild("UltraVisualsRemotes")
 local presenceRemote = remotes:WaitForChild("Presence")
+local configRemote = remotes:WaitForChild("Config")
 
 local oldGui = playerGui:FindFirstChild("UltraVisuals")
 if oldGui then
@@ -62,6 +63,28 @@ local main = create("Frame", gui, {
 })
 corner(main, 16)
 stroke(main, purple, 1.4, 0.1)
+
+local mainScale = create("UIScale", main, {Scale = 1})
+local function updateResponsiveScale()
+    local camera = workspace.CurrentCamera
+    if not camera then
+        return
+    end
+    local viewport = camera.ViewportSize
+    local widthScale = math.max(0.55, (viewport.X - 28) / 820)
+    local heightScale = math.max(0.55, (viewport.Y - 28) / 540)
+    mainScale.Scale = math.min(1, widthScale, heightScale)
+end
+updateResponsiveScale()
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+        updateResponsiveScale()
+    end
+end)
 
 local sidebar = create("Frame", main, {
     Name = "Sidebar",
@@ -216,6 +239,10 @@ local definitions = {
     {page = "Cosmetics", name = "Purple Pet", description = "A small floating purple companion", cosmetic = "PurplePet", adjustable = true},
     {page = "Cosmetics", name = "Angel Wings", description = "Neon wings attached to your character", cosmetic = "AngelWings", adjustable = true},
     {page = "Cosmetics", name = "Rainbow Trail", description = "Colorful trail while moving", cosmetic = "RainbowTrail", adjustable = true},
+    {page = "Cosmetics", name = "Cat Companion", description = "A tiny violet cat companion", cosmetic = "CatCompanion", adjustable = true},
+    {page = "Cosmetics", name = "Ghost Companion", description = "A soft glowing ghost companion", cosmetic = "GhostCompanion", adjustable = true},
+    {page = "Cosmetics", name = "Halo", description = "A floating neon halo above your head", cosmetic = "Halo", adjustable = true},
+    {page = "Cosmetics", name = "Floating Crown", description = "A purple cosmetic crown", cosmetic = "FloatingCrown", adjustable = true},
     {page = "Optimizer", name = "Performance Monitor", description = "Show FPS and network ping; does not force graphics changes", adjustable = true},
     {page = "Settings", name = "Network Presence", description = "Show your UltraVisuals tag and shared cosmetics", adjustable = false},
 }
@@ -518,6 +545,183 @@ local function createSettingsPopup(definition)
     end)
 end
 
+local function notify(message, isError)
+    local toast = gui:FindFirstChild("UltraToast")
+    if toast then
+        toast:Destroy()
+    end
+    local label = create("TextLabel", gui, {
+        Name = "UltraToast",
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -18, 1, -18),
+        Size = UDim2.fromOffset(280, 42),
+        BackgroundColor3 = panel,
+        BackgroundTransparency = 0.05,
+        Text = message,
+        TextWrapped = true,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextColor3 = isError and Color3.fromRGB(255, 170, 190) or purpleSoft,
+        ZIndex = 40,
+    })
+    corner(label, 10)
+    stroke(label, isError and Color3.fromRGB(225, 80, 120) or purple, 1, 0.2)
+    task.delay(3, function()
+        if label.Parent then
+            label:Destroy()
+        end
+    end)
+end
+
+local function makeConfigPayload()
+    local payload = {
+        enabled = {},
+        keybinds = {},
+        bindModes = {},
+        intensities = {},
+    }
+    for _, definition in ipairs(definitions) do
+        payload.enabled[definition.name] = enabled[definition.name] == true
+        payload.bindModes[definition.name] = bindModes[definition.name] or "Toggle"
+        payload.intensities[definition.name] = intensities[definition.name] or 0.5
+        if keybinds[definition.name] then
+            payload.keybinds[definition.name] = keybinds[definition.name].Name
+        end
+    end
+    return payload
+end
+
+local function saveProfile()
+    local ok, success, savedAt, message = pcall(function()
+        return configRemote:InvokeServer("Save", makeConfigPayload())
+    end)
+    if not ok then
+        notify("Profile save request failed.", true)
+        return
+    end
+    notify(message or (success and "Profile saved." or "Could not save profile."), not success)
+end
+
+local function loadProfile()
+    local ok, success, data, message = pcall(function()
+        return configRemote:InvokeServer("Load")
+    end)
+    if not ok then
+        notify("Profile load request failed.", true)
+        return
+    end
+    if not success or typeof(data) ~= "table" then
+        notify(message or "No saved profile.", true)
+        return
+    end
+
+    for name, state in pairs(data.enabled or {}) do
+        if enabled[name] ~= nil or name == "Network Presence" then
+            enabled[name] = state == true
+        end
+    end
+    for name, keyName in pairs(data.keybinds or {}) do
+        if typeof(keyName) == "string" and Enum.KeyCode[keyName] then
+            keybinds[name] = Enum.KeyCode[keyName]
+        end
+    end
+    for name, mode in pairs(data.bindModes or {}) do
+        if mode == "Toggle" or mode == "Hold" then
+            bindModes[name] = mode
+        end
+    end
+    for name, amount in pairs(data.intensities or {}) do
+        if typeof(amount) == "number" then
+            intensities[name] = math.clamp(amount, 0, 1)
+        end
+    end
+
+    networkEnabled = enabled["Network Presence"] ~= false
+    for _, definition in ipairs(definitions) do
+        if definition.cosmetic then
+            if networkEnabled then
+                sendPresence()
+            end
+        else
+            applyLocalFeature(definition.name, enabled[definition.name] == true)
+        end
+    end
+    if networkEnabled then
+        sendPresence()
+    end
+    renderPage(activePage)
+    notify(message or "Profile loaded.")
+end
+
+local function resetProfile()
+    for _, definition in ipairs(definitions) do
+        enabled[definition.name] = false
+        keybinds[definition.name] = nil
+        bindModes[definition.name] = "Toggle"
+        intensities[definition.name] = 0.5
+        if definition.cosmetic then
+            sendPresence()
+        else
+            applyLocalFeature(definition.name, false)
+        end
+    end
+    networkEnabled = false
+    enabled["Network Presence"] = false
+    sendPresence()
+    renderPage(activePage)
+    notify("Local settings reset.")
+end
+
+local function createProfilePanel()
+    local box = create("Frame", scroll, {
+        Name = "ProfileManager",
+        Size = UDim2.new(1, -5, 0, 118),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = 0,
+    })
+    corner(box, 12)
+    stroke(box, purple, 1, 0.62)
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(14, 10),
+        Size = UDim2.new(1, -28, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "PROFILE MANAGER",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = purpleSoft,
+    })
+    local actions = {
+        {text = "SAVE", callback = saveProfile},
+        {text = "LOAD", callback = loadProfile},
+        {text = "RESET", callback = resetProfile},
+    }
+    for index, action in ipairs(actions) do
+        local button = create("TextButton", box, {
+            Position = UDim2.fromOffset(14 + (index - 1) * 104, 48),
+            Size = UDim2.fromOffset(94, 38),
+            BackgroundColor3 = panel,
+            Text = action.text,
+            Font = Enum.Font.GothamBold,
+            TextSize = 11,
+            TextColor3 = textColor,
+        })
+        corner(button, 8)
+        button.MouseButton1Click:Connect(action.callback)
+    end
+    create("TextLabel", box, {
+        Position = UDim2.new(0, 14, 1, -22),
+        Size = UDim2.new(1, -28, 0, 14),
+        BackgroundTransparency = 1,
+        Text = "Saved per Roblox account when DataStore access is enabled.",
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+    })
+end
+
 local function createFeatureCard(definition, order)
     local card = create("Frame", scroll, {
         Name = definition.name:gsub("%s+", ""),
@@ -689,7 +893,10 @@ local function renderPage(pageName)
     end
 
     clearPage()
-    local order = 0
+    if pageName == "Settings" then
+        createProfilePanel()
+    end
+    local order = pageName == "Settings" and 1 or 0
     for _, definition in ipairs(definitions) do
         if definition.page == pageName then
             order += 1
@@ -763,7 +970,18 @@ UserInputService.InputBegan:Connect(function(input, processed)
             local name = waitingForBind
             if input.KeyCode == Enum.KeyCode.Escape then
                 keybinds[name] = nil
+            elseif input.KeyCode == Enum.KeyCode.Backspace then
+                keybinds[name] = nil
             elseif input.KeyCode ~= Enum.KeyCode.Unknown then
+                for otherName, otherKey in pairs(keybinds) do
+                    if otherKey == input.KeyCode then
+                        keybinds[otherName] = nil
+                        local otherCard = cards[otherName]
+                        if otherCard then
+                            otherCard.bind.Text = "BIND"
+                        end
+                    end
+                end
                 keybinds[name] = input.KeyCode
             end
             local card = cards[name]

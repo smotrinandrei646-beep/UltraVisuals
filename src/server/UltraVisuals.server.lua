@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DataStoreService = game:GetService("DataStoreService")
 
 local OWNER_USERNAME = "nnnnjsxcnkjwdc"
 local OWNER_DISPLAY_NAME = "Pizza_loveer"
@@ -12,10 +13,35 @@ local allowedCosmetics = {
     PurplePet = true,
     AngelWings = true,
     RainbowTrail = true,
+    CatCompanion = true,
+    GhostCompanion = true,
+    Halo = true,
+    FloatingCrown = true,
 }
 
 local sessions = {}
 local lastRequest = {}
+local configRequestAt = {}
+local configStore = DataStoreService:GetDataStore("UltraVisuals_Config_v1")
+
+local allowedFeatureNames = {
+    ["Motion Blur"] = true,
+    ["Bloom"] = true,
+    ["Fullbright"] = true,
+    ["Night Mode"] = true,
+    ["Crosshair"] = true,
+    ["FPS Counter"] = true,
+    ["Purple Aura"] = true,
+    ["Purple Pet"] = true,
+    ["Angel Wings"] = true,
+    ["Rainbow Trail"] = true,
+    ["Cat Companion"] = true,
+    ["Ghost Companion"] = true,
+    ["Halo"] = true,
+    ["Floating Crown"] = true,
+    ["Performance Monitor"] = true,
+    ["Network Presence"] = true,
+}
 
 local remoteFolder = ReplicatedStorage:FindFirstChild(REMOTE_FOLDER_NAME)
 if not remoteFolder then
@@ -29,6 +55,82 @@ if not presenceRemote then
     presenceRemote = Instance.new("RemoteEvent")
     presenceRemote.Name = REMOTE_NAME
     presenceRemote.Parent = remoteFolder
+end
+
+local configRemote = remoteFolder:FindFirstChild("Config")
+if not configRemote then
+    configRemote = Instance.new("RemoteFunction")
+    configRemote.Name = "Config"
+    configRemote.Parent = remoteFolder
+end
+
+configRemote.OnServerInvoke = function(player, action, payload)
+    local now = os.clock()
+    if configRequestAt[player.UserId] and now - configRequestAt[player.UserId] < 2 then
+        return false, nil, "Please wait before requesting another profile action."
+    end
+    configRequestAt[player.UserId] = now
+
+    local key = "user_" .. tostring(player.UserId)
+
+    if action == "Save" then
+        if typeof(payload) ~= "table" then
+            return false, nil, "Invalid profile data."
+        end
+
+        local clean = {
+            version = 1,
+            enabled = {},
+            keybinds = {},
+            bindModes = {},
+            intensities = {},
+            savedAt = os.time(),
+        }
+
+        for name in pairs(allowedFeatureNames) do
+            if typeof(payload.enabled) == "table" and typeof(payload.enabled[name]) == "boolean" then
+                clean.enabled[name] = payload.enabled[name]
+            end
+            if typeof(payload.keybinds) == "table" and typeof(payload.keybinds[name]) == "string" then
+                local keyName = payload.keybinds[name]
+                if #keyName <= 32 and Enum.KeyCode[keyName] then
+                    clean.keybinds[name] = keyName
+                end
+            end
+            if typeof(payload.bindModes) == "table" then
+                local mode = payload.bindModes[name]
+                if mode == "Toggle" or mode == "Hold" then
+                    clean.bindModes[name] = mode
+                end
+            end
+            if typeof(payload.intensities) == "table" and typeof(payload.intensities[name]) == "number" then
+                clean.intensities[name] = math.clamp(payload.intensities[name], 0, 1)
+            end
+        end
+
+        local ok, err = pcall(function()
+            configStore:SetAsync(key, clean)
+        end)
+        if not ok then
+            warn("[UltraVisuals] Profile save failed: " .. tostring(err))
+            return false, nil, "Save failed. Publish the experience and enable Studio API access."
+        end
+        return true, clean.savedAt, "Profile saved."
+    elseif action == "Load" then
+        local ok, data = pcall(function()
+            return configStore:GetAsync(key)
+        end)
+        if not ok then
+            warn("[UltraVisuals] Profile load failed: " .. tostring(data))
+            return false, nil, "Load failed. Check DataStore/API Services settings."
+        end
+        if typeof(data) ~= "table" then
+            return false, nil, "No saved profile found yet."
+        end
+        return true, data, "Profile loaded."
+    end
+
+    return false, nil, "Unknown profile action."
 end
 
 local function isOwner(player)
@@ -111,6 +213,108 @@ local function addWings(character, root, intensity)
         weld.Part0 = root
         weld.Part1 = wing
         weld.Parent = wing
+    end
+end
+
+local function weldCosmeticPart(root, name, size, color, offset, shape, transparency)
+    local part = Instance.new("Part")
+    part.Name = name
+    part.Size = size
+    part.Shape = shape or Enum.PartType.Block
+    part.Material = Enum.Material.Neon
+    part.Color = color
+    part.Transparency = transparency or 0
+    part.CanCollide = false
+    part.CanTouch = false
+    part.CanQuery = false
+    part.Massless = true
+    part.Anchored = false
+    part.CFrame = root.CFrame * offset
+    part.Parent = root.Parent
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "UV_Weld"
+    weld.Part0 = root
+    weld.Part1 = part
+    weld.Parent = part
+    return part
+end
+
+local function addCatCompanion(character, root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local size = 0.55 + intensity * 0.45
+    local body = weldCosmeticPart(
+        root,
+        "UV_CatBody",
+        Vector3.new(size, size, size),
+        Color3.fromRGB(185, 145, 255),
+        CFrame.new(2.1, 1.1, 0.5),
+        Enum.PartType.Ball
+    )
+    body.Name = "UV_CatBody"
+    weldCosmeticPart(root, "UV_CatEarL", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(1.88, 1.48, 0.5), Enum.PartType.Wedge)
+    weldCosmeticPart(root, "UV_CatEarR", Vector3.new(0.22, 0.38, 0.22), body.Color, CFrame.new(2.32, 1.48, 0.5), Enum.PartType.Wedge)
+    local light = Instance.new("PointLight")
+    light.Name = "UV_CatGlow"
+    light.Color = body.Color
+    light.Range = 7
+    light.Brightness = 0.35 + intensity
+    light.Parent = body
+end
+
+local function addGhostCompanion(character, root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local size = 0.65 + intensity * 0.55
+    local ghost = weldCosmeticPart(
+        root,
+        "UV_GhostBody",
+        Vector3.new(size, size, size),
+        Color3.fromRGB(205, 185, 255),
+        CFrame.new(-2.1, 1.2, 0.4),
+        Enum.PartType.Ball,
+        0.28
+    )
+    local light = Instance.new("PointLight")
+    light.Name = "UV_GhostGlow"
+    light.Color = ghost.Color
+    light.Range = 7
+    light.Brightness = 0.2 + intensity * 0.7
+    light.Parent = ghost
+end
+
+local function addHalo(character, head, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local halo = weldCosmeticPart(
+        head,
+        "UV_Halo",
+        Vector3.new(0.12, 1.4 + intensity * 0.8, 1.4 + intensity * 0.8),
+        Color3.fromRGB(196, 181, 253),
+        CFrame.new(0, 1.05, 0) * CFrame.Angles(0, 0, math.rad(90)),
+        Enum.PartType.Cylinder,
+        0.08
+    )
+    local light = Instance.new("PointLight")
+    light.Name = "UV_HaloGlow"
+    light.Color = halo.Color
+    light.Range = 6
+    light.Brightness = 0.2 + intensity * 0.8
+    light.Parent = halo
+end
+
+local function addFloatingCrown(head, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local scale = 0.75 + intensity * 0.5
+    local crownColor = Color3.fromRGB(168, 130, 255)
+    weldCosmeticPart(head, "UV_CrownBase", Vector3.new(1.2 * scale, 0.16, 0.8 * scale), crownColor, CFrame.new(0, 0.78, 0))
+    for index = -1, 1 do
+        weldCosmeticPart(
+            head,
+            "UV_CrownPoint" .. tostring(index + 2),
+            Vector3.new(0.2 * scale, 0.45 * scale, 0.2 * scale),
+            crownColor,
+            CFrame.new(index * 0.42 * scale, 1.05 * scale, 0),
+            Enum.PartType.Wedge
+        )
     end
 end
 
@@ -227,6 +431,19 @@ local function applyCosmetics(player)
         if state.cosmetics.RainbowTrail then
             addRainbowTrail(root, state.cosmetics.RainbowTrail)
         end
+        if state.cosmetics.CatCompanion then
+            addCatCompanion(character, root, state.cosmetics.CatCompanion)
+        end
+        if state.cosmetics.GhostCompanion then
+            addGhostCompanion(character, root, state.cosmetics.GhostCompanion)
+        end
+        local head = character:FindFirstChild("Head")
+        if head and state.cosmetics.Halo then
+            addHalo(character, head, state.cosmetics.Halo)
+        end
+        if head and state.cosmetics.FloatingCrown then
+            addFloatingCrown(head, state.cosmetics.FloatingCrown)
+        end
     end
 
     refreshTag(player)
@@ -257,6 +474,7 @@ end)
 Players.PlayerRemoving:Connect(function(player)
     sessions[player.UserId] = nil
     lastRequest[player.UserId] = nil
+    configRequestAt[player.UserId] = nil
 end)
 
 presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics)

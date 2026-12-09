@@ -1,39 +1,41 @@
 # UltraVisuals
 
-**Dark Purple Aesthetic** — косметическая и визуальная система для Roblox-игр, в которых владелец опыта установил серверную и клиентскую части проекта.
+**Dark Purple Aesthetic** — visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
-Это проект для **Roblox Studio**, а не Solara/executor-инжектор. Отображение косметики другим игрокам работает только в опытах, где установлены обе части UltraVisuals.
+This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Реализовано в 0.1.0
+## Version 0.2.0
 
-- Dark Purple GUI с Dashboard, Visuals, Cosmetics, Optimizer и Settings.
-- Поиск функций и скрытие/показ панели через RightShift.
-- У каждой функции есть переключатель, индивидуальный биндинг и окно настроек с ползунком интенсивности.
-- Режимы биндов Toggle и Hold.
-- Локальные эффекты: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair и FPS Counter.
-- Серверная косметика: Purple Aura, Purple Pet, Angel Wings и Rainbow Trail.
-- Сетевые подписи для пользователей UltraVisuals.
-- Титул OWNER для Roblox username `nnnnjsxcnkjwdc`; отображаемое имя владельца — `Pizza_loveer`.
+- Dark Purple GUI with Dashboard, Visuals, Cosmetics, Optimizer and Settings.
+- Responsive UI scaling for smaller screens.
+- Search and RightShift show/hide.
+- Per-feature toggles, keybinds, Toggle/Hold modes and intensity sliders.
+- Keybind conflict prevention; Backspace clears a key while assigning a bind.
+- Profile Save/Load/Reset stored per Roblox UserId using DataStore.
+- Local effects: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair and FPS Counter.
+- Network cosmetics: Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo and Floating Crown.
+- OWNER title is checked on the server against username `nnnnjsxcnkjwdc`; title display name is `Pizza_loveer`.
 
-## Установка в Roblox Studio
+## Install in Roblox Studio
 
-1. Откройте свой Roblox-опыт в Roblox Studio.
-2. Создайте обычный **Script** в `ServerScriptService` и вставьте содержимое `src/server/UltraVisuals.server.lua`.
-3. Создайте **LocalScript** в `StarterPlayer > StarterPlayerScripts` и вставьте содержимое `src/client/UltraVisuals.client.lua`.
-4. Запустите **Test > Start** с двумя игроками, чтобы проверить сетевые подписи и косметику.
+1. Open your own experience in Roblox Studio.
+2. Put `src/server/UltraVisuals.server.lua` into a normal **Script** under `ServerScriptService`.
+3. Put `src/client/UltraVisuals.client.lua` into a **LocalScript** under `StarterPlayer > StarterPlayerScripts`.
+4. Publish the experience. To test DataStore profiles in Studio, enable **Game Settings > Security > Enable Studio Access to API Services**.
+5. Use **Test > Start** with two players to test the replicated player labels and cosmetics.
 
-Можно также использовать Rojo с `default.project.json`.
+The repository includes `default.project.json` for Rojo.
 
-## Ограничения
+## Important limitations
 
-- Один клиентский скрипт не может показывать косметику всем игрокам в произвольных чужих играх. Серверная часть должна быть установлена владельцем конкретного опыта.
-- Косметика в этой версии состоит из встроенных 3D-объектов и не использует сторонние ассеты.
-- Optimizer пока предоставляет мониторинг FPS и ping. Он не меняет скрытые настройки рендеринга Roblox и не обещает универсальный прирост FPS.
-- Титул OWNER проверяется сервером по Roblox username, а не по тексту, который клиент может подделать.
-- Это первая рабочая основа, а не реализация всех 260 запланированных функций.
+- A local script cannot make cosmetics visible to every player in arbitrary third-party Roblox games. The server component must be installed by the experience owner.
+- Cosmetics are made from simple built-in Roblox parts; custom meshes and marketplace assets are not included.
+- Optimizer currently provides monitoring rather than claiming to force hidden graphics settings or guarantee FPS gains.
+- Owner status is checked server-side by Roblox username, not by a client-provided display string.
+- This is an incremental foundation; it does not yet implement the complete 260-item feature roadmap.
 
-## Структура
+## Files
 
-- `src/server/UltraVisuals.server.lua` — проверка владельца, теги и репликация косметики.
-- `src/client/UltraVisuals.client.lua` — GUI, локальные визуальные эффекты и бинды.
-- `default.project.json` — конфигурация Rojo.
+- `src/server/UltraVisuals.server.lua` — owner verification, shared tags/cosmetics and profile DataStore.
+- `src/client/UltraVisuals.client.lua` — Dark Purple interface, local visual effects, controls and profile UI.
+- `default.project.json` — Rojo project mapping.
