@@ -116,7 +116,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.1.0",
+    Text = "VISUALS  •  0.3.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -661,6 +661,7 @@ end
 local function resetProfile()
     for _, definition in ipairs(definitions) do
         enabled[definition.name] = false
+        favorites[definition.name] = false
         keybinds[definition.name] = nil
         bindModes[definition.name] = "Toggle"
         intensities[definition.name] = 0.5
@@ -872,7 +873,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.1.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.3.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,

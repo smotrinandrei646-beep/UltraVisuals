@@ -1,17 +1,17 @@
 # UltraVisuals
 
-**Dark Purple Aesthetic** — visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 0.3.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Version 0.2.0
+## Included in 0.3.0
 
-- Dark Purple GUI with Dashboard, Visuals, Cosmetics, Optimizer and Settings.
+- Dark Purple GUI with Dashboard, Visuals, Cosmetics, Optimizer, Favorites and Settings.
 - Responsive UI scaling for smaller screens.
-- Search and RightShift show/hide.
-- Per-feature toggles, keybinds, Toggle/Hold modes, intensity sliders and favorites.
+- Draggable title area, RightShift show/hide and a floating UV button to reopen the panel.
+- Search, per-feature toggles, keybinds, Toggle/Hold modes, intensity sliders and favorites.
 - Keybind conflict prevention; Backspace clears a key while assigning a bind.
-- Profile Save/Load/Reset and favorites stored per Roblox UserId using DataStore.\n- Favorites tab and a floating UV button to reopen the panel after hiding it.
+- Profile Save/Load/Reset and favorites stored per Roblox UserId using DataStore.
 - Local effects: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair and FPS Counter.
 - Network cosmetics: Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo and Floating Crown.
 - OWNER title is checked on the server against username `nnnnjsxcnkjwdc`; title display name is `Pizza_loveer`.
