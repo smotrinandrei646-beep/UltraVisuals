@@ -218,6 +218,7 @@ local bindModes = {}
 local intensities = {}
 local favorites = {}
 local cards = {}
+local renderPage
 local activePage = "Dashboard"
 local waitingForBind = nil
 local draggingSlider = false
@@ -899,7 +900,7 @@ local function showDashboard()
     })
 end
 
-local function renderPage(pageName)
+renderPage = function(pageName)
     activePage = pageName
     pageTitle.Text = pageName
     search.Text = ""
