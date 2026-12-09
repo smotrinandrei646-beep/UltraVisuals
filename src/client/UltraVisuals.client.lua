@@ -615,10 +615,12 @@ local function loadProfile()
         return
     end
 
-    for name, state in pairs(data.enabled or {}) do
-        if enabled[name] ~= nil or name == "Network Presence" then
-            enabled[name] = state == true
-        end
+    for _, definition in ipairs(definitions) do
+        local state = data.enabled and data.enabled[definition.name]
+        enabled[definition.name] = state == true
+        keybinds[definition.name] = nil
+        bindModes[definition.name] = "Toggle"
+        intensities[definition.name] = 0.5
     end
     for name, keyName in pairs(data.keybinds or {}) do
         if typeof(keyName) == "string" and Enum.KeyCode[keyName] then
@@ -638,17 +640,11 @@ local function loadProfile()
 
     networkEnabled = enabled["Network Presence"] ~= false
     for _, definition in ipairs(definitions) do
-        if definition.cosmetic then
-            if networkEnabled then
-                sendPresence()
-            end
-        else
+        if not definition.cosmetic and definition.name ~= "Network Presence" then
             applyLocalFeature(definition.name, enabled[definition.name] == true)
         end
     end
-    if networkEnabled then
-        sendPresence()
-    end
+    sendPresence()
     renderPage(activePage)
     notify(message or "Profile loaded.")
 end
