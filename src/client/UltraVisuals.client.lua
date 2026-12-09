@@ -1,0 +1,847 @@
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local purple = Color3.fromRGB(139, 92, 246)
+local purpleBright = Color3.fromRGB(168, 85, 247)
+local purpleSoft = Color3.fromRGB(196, 181, 253)
+local background = Color3.fromRGB(11, 7, 18)
+local panel = Color3.fromRGB(20, 13, 32)
+local cardColor = Color3.fromRGB(28, 18, 48)
+local textColor = Color3.fromRGB(245, 240, 255)
+local muted = Color3.fromRGB(155, 142, 173)
+
+local remotes = ReplicatedStorage:WaitForChild("UltraVisualsRemotes")
+local presenceRemote = remotes:WaitForChild("Presence")
+
+local oldGui = playerGui:FindFirstChild("UltraVisuals")
+if oldGui then
+    oldGui:Destroy()
+end
+
+local function create(className, parent, properties)
+    local instance = Instance.new(className)
+    for key, value in pairs(properties or {}) do
+        instance[key] = value
+    end
+    instance.Parent = parent
+    return instance
+end
+
+local function corner(parent, radius)
+    create("UICorner", parent, {CornerRadius = UDim.new(0, radius or 10)})
+end
+
+local function stroke(parent, color, thickness, transparency)
+    create("UIStroke", parent, {
+        Color = color or purple,
+        Thickness = thickness or 1,
+        Transparency = transparency or 0.25,
+    })
+end
+
+local gui = create("ScreenGui", playerGui, {
+    Name = "UltraVisuals",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+})
+
+local main = create("Frame", gui, {
+    Name = "Main",
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(820, 540),
+    BackgroundColor3 = background,
+    BorderSizePixel = 0,
+})
+corner(main, 16)
+stroke(main, purple, 1.4, 0.1)
+
+local sidebar = create("Frame", main, {
+    Name = "Sidebar",
+    Size = UDim2.new(0, 176, 1, 0),
+    BackgroundColor3 = panel,
+    BorderSizePixel = 0,
+})
+corner(sidebar, 16)
+
+local sideCover = create("Frame", sidebar, {
+    Position = UDim2.new(1, -12, 0, 0),
+    Size = UDim2.new(0, 12, 1, 0),
+    BackgroundColor3 = panel,
+    BorderSizePixel = 0,
+})
+
+create("TextLabel", sidebar, {
+    Position = UDim2.fromOffset(18, 18),
+    Size = UDim2.new(1, -30, 0, 34),
+    BackgroundTransparency = 1,
+    Text = "ULTRA",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 24,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextColor3 = purpleSoft,
+})
+
+create("TextLabel", sidebar, {
+    Position = UDim2.fromOffset(19, 48),
+    Size = UDim2.new(1, -30, 0, 20),
+    BackgroundTransparency = 1,
+    Text = "VISUALS  •  0.1.0",
+    Font = Enum.Font.GothamBold,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextColor3 = muted,
+})
+
+local navHolder = create("Frame", sidebar, {
+    Position = UDim2.fromOffset(10, 92),
+    Size = UDim2.new(1, -20, 1, -106),
+    BackgroundTransparency = 1,
+})
+create("UIListLayout", navHolder, {
+    Padding = UDim.new(0, 8),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+
+local content = create("Frame", main, {
+    Position = UDim2.fromOffset(192, 0),
+    Size = UDim2.new(1, -204, 1, 0),
+    BackgroundTransparency = 1,
+})
+
+local header = create("Frame", content, {
+    Size = UDim2.new(1, 0, 0, 76),
+    BackgroundTransparency = 1,
+})
+
+local pageTitle = create("TextLabel", header, {
+    Position = UDim2.fromOffset(8, 13),
+    Size = UDim2.new(0.48, 0, 0, 30),
+    BackgroundTransparency = 1,
+    Text = "Dashboard",
+    Font = Enum.Font.GothamBold,
+    TextSize = 22,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextColor3 = textColor,
+})
+
+create("TextLabel", header, {
+    Position = UDim2.fromOffset(9, 43),
+    Size = UDim2.new(0.58, 0, 0, 19),
+    BackgroundTransparency = 1,
+    Text = "A personal visual experience",
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextColor3 = muted,
+})
+
+local search = create("TextBox", header, {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -8, 0, 19),
+    Size = UDim2.fromOffset(205, 34),
+    BackgroundColor3 = cardColor,
+    BorderSizePixel = 0,
+    PlaceholderText = "Search functions...",
+    PlaceholderColor3 = muted,
+    Text = "",
+    ClearTextOnFocus = false,
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    TextColor3 = textColor,
+})
+corner(search, 9)
+stroke(search, purple, 1, 0.65)
+
+local pages = create("Frame", content, {
+    Position = UDim2.fromOffset(0, 82),
+    Size = UDim2.new(1, 0, 1, -90),
+    BackgroundTransparency = 1,
+})
+
+local scroll = create("ScrollingFrame", pages, {
+    Name = "FeatureList",
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 4,
+    ScrollBarImageColor3 = purple,
+    CanvasSize = UDim2.new(),
+})
+local listLayout = create("UIListLayout", scroll, {
+    Padding = UDim.new(0, 9),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+})
+create("UIPadding", scroll, {
+    PaddingTop = UDim.new(0, 4),
+    PaddingBottom = UDim.new(0, 10),
+    PaddingLeft = UDim.new(0, 4),
+    PaddingRight = UDim.new(0, 9),
+})
+listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    scroll.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 20)
+end)
+
+local enabled = {}
+local keybinds = {}
+local bindModes = {}
+local intensities = {}
+local cards = {}
+local activePage = "Dashboard"
+local waitingForBind = nil
+local draggingSlider = false
+local activeSlider = nil
+local networkEnabled = true
+local localEffects = {}
+local savedLighting = nil
+local crosshairLabel = nil
+local fpsLabel = nil
+local monitorLabel = nil
+
+local definitions = {
+    {page = "Visuals", name = "Motion Blur", description = "Soft camera blur effect", adjustable = true},
+    {page = "Visuals", name = "Bloom", description = "Soft glow on bright areas", adjustable = true},
+    {page = "Visuals", name = "Fullbright", description = "Bright local lighting", adjustable = true},
+    {page = "Visuals", name = "Night Mode", description = "Dark violet color grading", adjustable = true},
+    {page = "Visuals", name = "Crosshair", description = "Small centered screen crosshair", adjustable = true},
+    {page = "Visuals", name = "FPS Counter", description = "Show live client frame rate", adjustable = true},
+    {page = "Cosmetics", name = "Purple Aura", description = "Replicated violet character aura", cosmetic = "PurpleAura", adjustable = true},
+    {page = "Cosmetics", name = "Purple Pet", description = "A small floating purple companion", cosmetic = "PurplePet", adjustable = true},
+    {page = "Cosmetics", name = "Angel Wings", description = "Neon wings attached to your character", cosmetic = "AngelWings", adjustable = true},
+    {page = "Cosmetics", name = "Rainbow Trail", description = "Colorful trail while moving", cosmetic = "RainbowTrail", adjustable = true},
+    {page = "Optimizer", name = "Performance Monitor", description = "Show FPS and network ping; does not force graphics changes", adjustable = true},
+    {page = "Settings", name = "Network Presence", description = "Show your UltraVisuals tag and shared cosmetics", adjustable = false},
+}
+
+local function cosmeticPayload()
+    local result = {}
+    for _, definition in ipairs(definitions) do
+        if definition.cosmetic and enabled[definition.name] then
+            result[definition.cosmetic] = true
+        end
+    end
+    return result
+end
+
+local function sendPresence()
+    local active = networkEnabled
+    presenceRemote:FireServer("Presence", active, active and cosmeticPayload() or {})
+end
+
+local function removeEffect(name)
+    local item = Lighting:FindFirstChild("UV_" .. name)
+    if item then
+        item:Destroy()
+    end
+end
+
+local function applyLocalFeature(name, state)
+    if name == "Motion Blur" then
+        if state then
+            local blur = Lighting:FindFirstChild("UV_MotionBlur") or create("BlurEffect", Lighting, {Name = "UV_MotionBlur"})
+            blur.Size = 18 * (intensities[name] or 0.5)
+        else
+            removeEffect("MotionBlur")
+        end
+    elseif name == "Bloom" then
+        if state then
+            local bloom = Lighting:FindFirstChild("UV_Bloom") or create("BloomEffect", Lighting, {Name = "UV_Bloom"})
+            bloom.Intensity = 0.1 + 1.5 * (intensities[name] or 0.5)
+            bloom.Size = 28
+            bloom.Threshold = 1
+        else
+            removeEffect("Bloom")
+        end
+    elseif name == "Fullbright" then
+        if state then
+            if not savedLighting then
+                savedLighting = {
+                    Brightness = Lighting.Brightness,
+                    Ambient = Lighting.Ambient,
+                    OutdoorAmbient = Lighting.OutdoorAmbient,
+                    ClockTime = Lighting.ClockTime,
+                }
+            end
+            local amount = intensities[name] or 0.5
+            Lighting.Brightness = 1.5 + amount * 2
+            Lighting.Ambient = Color3.fromRGB(125, 110, 155)
+            Lighting.OutdoorAmbient = Color3.fromRGB(150, 140, 180)
+        elseif savedLighting then
+            Lighting.Brightness = savedLighting.Brightness
+            Lighting.Ambient = savedLighting.Ambient
+            Lighting.OutdoorAmbient = savedLighting.OutdoorAmbient
+            Lighting.ClockTime = savedLighting.ClockTime
+            savedLighting = nil
+        end
+    elseif name == "Night Mode" then
+        if state then
+            local correction = Lighting:FindFirstChild("UV_NightMode") or create("ColorCorrectionEffect", Lighting, {Name = "UV_NightMode"})
+            local amount = intensities[name] or 0.5
+            correction.Brightness = -0.08 * amount
+            correction.Contrast = 0.12 * amount
+            correction.Saturation = -0.2 * amount
+            correction.TintColor = Color3.fromRGB(190, 165, 255)
+        else
+            removeEffect("NightMode")
+        end
+    elseif name == "Crosshair" then
+        if state and not crosshairLabel then
+            crosshairLabel = create("TextLabel", gui, {
+                Name = "UV_Crosshair",
+                AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromOffset(28, 28),
+                BackgroundTransparency = 1,
+                Text = "+",
+                Font = Enum.Font.GothamBold,
+                TextSize = 24,
+                TextColor3 = purpleSoft,
+                TextStrokeTransparency = 0.25,
+            })
+        elseif not state and crosshairLabel then
+            crosshairLabel:Destroy()
+            crosshairLabel = nil
+        end
+        if crosshairLabel then
+            crosshairLabel.TextTransparency = 1 - (intensities[name] or 0.5)
+        end
+    elseif name == "FPS Counter" then
+        if state and not fpsLabel then
+            fpsLabel = create("TextLabel", gui, {
+                Name = "UV_FPS",
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -18, 0, 18),
+                Size = UDim2.fromOffset(110, 28),
+                BackgroundColor3 = panel,
+                BackgroundTransparency = 0.12,
+                Text = "FPS: --",
+                Font = Enum.Font.GothamBold,
+                TextSize = 12,
+                TextColor3 = purpleSoft,
+            })
+            corner(fpsLabel, 8)
+            stroke(fpsLabel, purple, 1, 0.4)
+        elseif not state and fpsLabel then
+            fpsLabel:Destroy()
+            fpsLabel = nil
+        end
+    elseif name == "Performance Monitor" then
+        if state and not monitorLabel then
+            monitorLabel = create("TextLabel", gui, {
+                Name = "UV_Monitor",
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -18, 0, 52),
+                Size = UDim2.fromOffset(165, 28),
+                BackgroundColor3 = panel,
+                BackgroundTransparency = 0.12,
+                Text = "FPS: --  |  Ping: --",
+                Font = Enum.Font.GothamBold,
+                TextSize = 10,
+                TextColor3 = purpleSoft,
+            })
+            corner(monitorLabel, 8)
+            stroke(monitorLabel, purple, 1, 0.4)
+        elseif not state and monitorLabel then
+            monitorLabel:Destroy()
+            monitorLabel = nil
+        end
+    end
+end
+
+local function applyFeature(name, state)
+    local definition
+    for _, item in ipairs(definitions) do
+        if item.name == name then
+            definition = item
+            break
+        end
+    end
+
+    if definition and definition.cosmetic then
+        sendPresence()
+    elseif name == "Network Presence" then
+        networkEnabled = state
+        sendPresence()
+    else
+        applyLocalFeature(name, state)
+    end
+end
+
+local function setEnabled(name, state)
+    enabled[name] = state
+    applyFeature(name, state)
+    local card = cards[name]
+    if card and card.toggle then
+        card.toggle.Text = state and "ON" or "OFF"
+        card.toggle.BackgroundColor3 = state and purple or Color3.fromRGB(54, 42, 68)
+        card.toggle.TextColor3 = textColor
+    end
+end
+
+local function createSettingsPopup(definition)
+    local existing = gui:FindFirstChild("SettingsPopup")
+    if existing then
+        existing:Destroy()
+    end
+
+    local overlay = create("Frame", gui, {
+        Name = "SettingsPopup",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.4,
+        ZIndex = 20,
+    })
+
+    local box = create("Frame", overlay, {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(340, 220),
+        BackgroundColor3 = panel,
+        BorderSizePixel = 0,
+        ZIndex = 21,
+    })
+    corner(box, 14)
+    stroke(box, purple, 1.5, 0.1)
+
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(18, 12),
+        Size = UDim2.new(1, -65, 0, 28),
+        BackgroundTransparency = 1,
+        Text = definition.name .. " settings",
+        Font = Enum.Font.GothamBold,
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = textColor,
+        ZIndex = 22,
+    })
+
+    local close = create("TextButton", box, {
+        Position = UDim2.new(1, -42, 0, 10),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = cardColor,
+        Text = "×",
+        Font = Enum.Font.GothamBold,
+        TextSize = 20,
+        TextColor3 = textColor,
+        ZIndex = 22,
+    })
+    corner(close, 8)
+    close.MouseButton1Click:Connect(function()
+        draggingSlider = false
+        activeSlider = nil
+        overlay:Destroy()
+    end)
+
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(18, 57),
+        Size = UDim2.new(1, -36, 0, 22),
+        BackgroundTransparency = 1,
+        Text = "Intensity",
+        Font = Enum.Font.GothamMedium,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+        ZIndex = 22,
+    })
+
+    local track = create("TextButton", box, {
+        Position = UDim2.fromOffset(18, 88),
+        Size = UDim2.new(1, -36, 0, 12),
+        BackgroundColor3 = Color3.fromRGB(54, 42, 68),
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 22,
+    })
+    corner(track, 8)
+
+    local value = intensities[definition.name] or 0.5
+    local fill = create("Frame", track, {
+        Size = UDim2.fromScale(value, 1),
+        BackgroundColor3 = purple,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    })
+    corner(fill, 8)
+
+    local valueText = create("TextLabel", box, {
+        Position = UDim2.fromOffset(18, 108),
+        Size = UDim2.new(1, -36, 0, 22),
+        BackgroundTransparency = 1,
+        Text = tostring(math.floor(value * 100)) .. "%",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        TextColor3 = purpleSoft,
+        ZIndex = 22,
+    })
+
+    local modeButton = create("TextButton", box, {
+        Position = UDim2.fromOffset(18, 154),
+        Size = UDim2.new(1, -36, 0, 36),
+        BackgroundColor3 = cardColor,
+        Text = "Bind mode: " .. (bindModes[definition.name] or "Toggle"),
+        Font = Enum.Font.GothamMedium,
+        TextSize = 12,
+        TextColor3 = textColor,
+        ZIndex = 22,
+    })
+    corner(modeButton, 8)
+    modeButton.MouseButton1Click:Connect(function()
+        local nextMode = (bindModes[definition.name] or "Toggle") == "Toggle" and "Hold" or "Toggle"
+        bindModes[definition.name] = nextMode
+        modeButton.Text = "Bind mode: " .. nextMode
+    end)
+
+    local function setSliderFromX(x)
+        local alpha = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+        intensities[definition.name] = alpha
+        fill.Size = UDim2.fromScale(alpha, 1)
+        valueText.Text = tostring(math.floor(alpha * 100)) .. "%"
+        if enabled[definition.name] then
+            applyFeature(definition.name, true)
+        end
+    end
+
+    track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            draggingSlider = true
+            activeSlider = setSliderFromX
+            setSliderFromX(input.Position.X)
+        end
+    end)
+end
+
+local function createFeatureCard(definition, order)
+    local card = create("Frame", scroll, {
+        Name = definition.name:gsub("%s+", ""),
+        Size = UDim2.new(1, -5, 0, 78),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+    })
+    corner(card, 11)
+    stroke(card, purple, 1, 0.72)
+
+    create("TextLabel", card, {
+        Position = UDim2.fromOffset(14, 10),
+        Size = UDim2.new(1, -260, 0, 24),
+        BackgroundTransparency = 1,
+        Text = definition.name,
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = textColor,
+    })
+
+    create("TextLabel", card, {
+        Position = UDim2.fromOffset(14, 36),
+        Size = UDim2.new(1, -260, 0, 25),
+        BackgroundTransparency = 1,
+        Text = definition.description,
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    })
+
+    local toggle = create("TextButton", card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -14, 0.5, 0),
+        Size = UDim2.fromOffset(54, 30),
+        BackgroundColor3 = Color3.fromRGB(54, 42, 68),
+        Text = enabled[definition.name] and "ON" or "OFF",
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextColor3 = textColor,
+    })
+    corner(toggle, 8)
+    toggle.MouseButton1Click:Connect(function()
+        setEnabled(definition.name, not enabled[definition.name])
+    end)
+
+    local bind = create("TextButton", card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -78, 0.5, 0),
+        Size = UDim2.fromOffset(78, 30),
+        BackgroundColor3 = panel,
+        Text = keybinds[definition.name] and keybinds[definition.name].Name or "BIND",
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextColor3 = purpleSoft,
+    })
+    corner(bind, 8)
+    bind.MouseButton1Click:Connect(function()
+        waitingForBind = definition.name
+        bind.Text = "PRESS..."
+        bind.BackgroundColor3 = purple
+    end)
+
+    local settingsButton = create("TextButton", card, {
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -164, 0.5, 0),
+        Size = UDim2.fromOffset(30, 30),
+        BackgroundColor3 = panel,
+        Text = "⚙",
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = purpleSoft,
+    })
+    corner(settingsButton, 8)
+    settingsButton.MouseButton1Click:Connect(function()
+        createSettingsPopup(definition)
+    end)
+
+    cards[definition.name] = {
+        frame = card,
+        toggle = toggle,
+        bind = bind,
+    }
+end
+
+local tabNames = {"Dashboard", "Visuals", "Cosmetics", "Optimizer", "Settings"}
+local tabButtons = {}
+
+local function clearPage()
+    for _, child in ipairs(scroll:GetChildren()) do
+        if child:IsA("Frame") then
+            child:Destroy()
+        end
+    end
+    cards = {}
+end
+
+local function showDashboard()
+    clearPage()
+    local welcome = create("Frame", scroll, {
+        Size = UDim2.new(1, -5, 0, 150),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = 1,
+    })
+    corner(welcome, 12)
+    stroke(welcome, purple, 1, 0.65)
+
+    create("TextLabel", welcome, {
+        Position = UDim2.fromOffset(18, 16),
+        Size = UDim2.new(1, -36, 0, 34),
+        BackgroundTransparency = 1,
+        Text = "Welcome to UltraVisuals",
+        Font = Enum.Font.GothamBold,
+        TextSize = 20,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = purpleSoft,
+    })
+    create("TextLabel", welcome, {
+        Position = UDim2.fromOffset(18, 57),
+        Size = UDim2.new(1, -36, 0, 72),
+        BackgroundTransparency = 1,
+        Text = "Dark Purple Aesthetic  •  0.1.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Font = Enum.Font.Gotham,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextColor3 = muted,
+    })
+
+    local hint = create("Frame", scroll, {
+        Size = UDim2.new(1, -5, 0, 86),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = 2,
+    })
+    corner(hint, 12)
+    create("TextLabel", hint, {
+        Position = UDim2.fromOffset(18, 12),
+        Size = UDim2.new(1, -36, 1, -24),
+        BackgroundTransparency = 1,
+        Text = "NETWORK COSMETICS\nOther players can see your pet, aura, wings and trail only in Roblox experiences that have the UltraVisuals server script installed.",
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextColor3 = textColor,
+    })
+end
+
+local function renderPage(pageName)
+    activePage = pageName
+    pageTitle.Text = pageName
+    search.Text = ""
+    search.PlaceholderText = pageName == "Dashboard" and "No search on dashboard" or "Search functions..."
+    search.TextEditable = pageName ~= "Dashboard"
+
+    for name, button in pairs(tabButtons) do
+        button.BackgroundColor3 = name == pageName and purple or panel
+        button.TextColor3 = name == pageName and textColor or muted
+    end
+
+    if pageName == "Dashboard" then
+        showDashboard()
+        return
+    end
+
+    clearPage()
+    local order = 0
+    for _, definition in ipairs(definitions) do
+        if definition.page == pageName then
+            order += 1
+            createFeatureCard(definition, order)
+            if enabled[definition.name] then
+                local card = cards[definition.name]
+                card.toggle.Text = "ON"
+                card.toggle.BackgroundColor3 = purple
+            end
+        end
+    end
+end
+
+for index, name in ipairs(tabNames) do
+    local button = create("TextButton", navHolder, {
+        Name = name,
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundColor3 = name == "Dashboard" and purple or panel,
+        Text = "  " .. name,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = name == "Dashboard" and textColor or muted,
+        LayoutOrder = index,
+    })
+    corner(button, 9)
+    button.MouseButton1Click:Connect(function()
+        renderPage(name)
+    end)
+    tabButtons[name] = button
+end
+
+search:GetPropertyChangedSignal("Text"):Connect(function()
+    if activePage == "Dashboard" then
+        return
+    end
+    local query = string.lower(search.Text)
+    for _, definition in ipairs(definitions) do
+        local card = cards[definition.name]
+        if card then
+            local matches = string.find(string.lower(definition.name), query, 1, true)
+                or string.find(string.lower(definition.description), query, 1, true)
+            card.frame.Visible = query == "" or matches ~= nil
+        end
+    end
+end)
+
+local closeButton = create("TextButton", header, {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -220, 0, 19),
+    Size = UDim2.fromOffset(30, 34),
+    BackgroundColor3 = cardColor,
+    Text = "×",
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    TextColor3 = purpleSoft,
+})
+corner(closeButton, 8)
+
+local function setPanelVisible(state)
+    main.Visible = state
+end
+
+closeButton.MouseButton1Click:Connect(function()
+    setPanelVisible(false)
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if waitingForBind then
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            local name = waitingForBind
+            if input.KeyCode == Enum.KeyCode.Escape then
+                keybinds[name] = nil
+            elseif input.KeyCode ~= Enum.KeyCode.Unknown then
+                keybinds[name] = input.KeyCode
+            end
+            local card = cards[name]
+            if card then
+                card.bind.Text = keybinds[name] and keybinds[name].Name or "BIND"
+                card.bind.BackgroundColor3 = panel
+            end
+            waitingForBind = nil
+        end
+        return
+    end
+
+    if processed or UserInputService:GetFocusedTextBox() then
+        return
+    end
+
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        setPanelVisible(not main.Visible)
+        return
+    end
+
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        for name, keyCode in pairs(keybinds) do
+            if keyCode == input.KeyCode then
+                if (bindModes[name] or "Toggle") == "Hold" then
+                    setEnabled(name, true)
+                else
+                    setEnabled(name, not enabled[name])
+                end
+            end
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then
+        return
+    end
+    for name, keyCode in pairs(keybinds) do
+        if keyCode == input.KeyCode and (bindModes[name] or "Toggle") == "Hold" then
+            setEnabled(name, false)
+        end
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if draggingSlider and activeSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        activeSlider(input.Position.X)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        draggingSlider = false
+        activeSlider = nil
+    end
+end)
+
+local frameCounter = 0
+local elapsed = 0
+RunService.RenderStepped:Connect(function(deltaTime)
+    frameCounter += 1
+    elapsed += deltaTime
+    if elapsed >= 0.5 then
+        local fps = math.floor(frameCounter / elapsed + 0.5)
+        if fpsLabel then
+            fpsLabel.Text = "FPS: " .. tostring(fps)
+        end
+        if monitorLabel then
+            local ping = math.floor(player:GetNetworkPing() * 1000 + 0.5)
+            monitorLabel.Text = "FPS: " .. tostring(fps) .. "  |  Ping: " .. tostring(ping) .. " ms"
+        end
+        frameCounter = 0
+        elapsed = 0
+    end
+end)
+
+enabled["Network Presence"] = true
+networkEnabled = true
+sendPresence()
+renderPage("Dashboard")
