@@ -43,23 +43,26 @@ local function removeGeneratedCosmetics(character)
     end
 end
 
-local function addPurpleAura(character)
+local function addPurpleAura(character, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
     local highlight = Instance.new("Highlight")
     highlight.Name = "UV_PurpleAura"
     highlight.Adornee = character
     highlight.FillColor = Color3.fromRGB(139, 92, 246)
     highlight.OutlineColor = Color3.fromRGB(196, 181, 253)
-    highlight.FillTransparency = 0.78
-    highlight.OutlineTransparency = 0.08
+    highlight.FillTransparency = 0.92 - 0.32 * intensity
+    highlight.OutlineTransparency = 0.5 - 0.45 * intensity
     highlight.DepthMode = Enum.HighlightDepthMode.Occluded
     highlight.Parent = character
 end
 
-local function addPet(character, root)
+local function addPet(character, root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
     local pet = Instance.new("Part")
     pet.Name = "UV_PurplePet"
     pet.Shape = Enum.PartType.Ball
-    pet.Size = Vector3.new(0.9, 0.9, 0.9)
+    local petSize = 0.55 + intensity * 0.85
+    pet.Size = Vector3.new(petSize, petSize, petSize)
     pet.Material = Enum.Material.Neon
     pet.Color = Color3.fromRGB(168, 85, 247)
     pet.CanCollide = false
@@ -80,15 +83,16 @@ local function addPet(character, root)
     light.Name = "UV_PetLight"
     light.Color = pet.Color
     light.Range = 8
-    light.Brightness = 0.7
+    light.Brightness = 0.2 + intensity
     light.Parent = pet
 end
 
-local function addWings(character, root)
+local function addWings(character, root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
     for _, side in ipairs({-1, 1}) do
         local wing = Instance.new("WedgePart")
         wing.Name = side < 0 and "UV_LeftWing" or "UV_RightWing"
-        wing.Size = Vector3.new(0.28, 1.7, 1.25)
+        wing.Size = Vector3.new(0.28, 1.1 + intensity * 1.2, 0.8 + intensity * 0.8)
         wing.Material = Enum.Material.Neon
         wing.Color = Color3.fromRGB(139, 92, 246)
         wing.Transparency = 0.12
@@ -110,7 +114,8 @@ local function addWings(character, root)
     end
 end
 
-local function addRainbowTrail(root)
+local function addRainbowTrail(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
     local a0 = Instance.new("Attachment")
     a0.Name = "UV_TrailA"
     a0.Position = Vector3.new(-0.45, -0.85, 0.2)
@@ -130,7 +135,7 @@ local function addRainbowTrail(root)
         ColorSequenceKeypoint.new(0.5, Color3.fromRGB(129, 140, 248)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(236, 72, 153)),
     })
-    trail.Lifetime = 0.45
+    trail.Lifetime = 0.2 + intensity * 0.65
     trail.LightEmission = 0.8
     trail.MinLength = 0.05
     trail.Parent = root
@@ -211,16 +216,16 @@ local function applyCosmetics(player)
     local root = character:FindFirstChild("HumanoidRootPart")
     if root then
         if state.cosmetics.PurpleAura then
-            addPurpleAura(character)
+            addPurpleAura(character, state.cosmetics.PurpleAura)
         end
         if state.cosmetics.PurplePet then
-            addPet(character, root)
+            addPet(character, root, state.cosmetics.PurplePet)
         end
         if state.cosmetics.AngelWings then
-            addWings(character, root)
+            addWings(character, root, state.cosmetics.AngelWings)
         end
         if state.cosmetics.RainbowTrail then
-            addRainbowTrail(root)
+            addRainbowTrail(root, state.cosmetics.RainbowTrail)
         end
     end
 
@@ -272,8 +277,8 @@ presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics
             if count >= 12 then
                 break
             end
-            if typeof(name) == "string" and value == true and allowedCosmetics[name] then
-                cleanCosmetics[name] = true
+            if typeof(name) == "string" and allowedCosmetics[name] and (value == true or typeof(value) == "number") then
+                cleanCosmetics[name] = typeof(value) == "number" and math.clamp(value, 0, 1) or 0.5
                 count += 1
             end
         end
@@ -282,7 +287,7 @@ presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics
     local owner = isOwner(player)
     sessions[player.UserId] = {
         enabled = owner or enabled,
-        cosmetics = owner or enabled and cleanCosmetics or {},
+        cosmetics = (owner or enabled) and cleanCosmetics or {},
     }
 
     applyCosmetics(player)

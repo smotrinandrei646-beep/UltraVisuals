@@ -224,7 +224,7 @@ local function cosmeticPayload()
     local result = {}
     for _, definition in ipairs(definitions) do
         if definition.cosmetic and enabled[definition.name] then
-            result[definition.cosmetic] = true
+            result[definition.cosmetic] = intensities[definition.name] or 0.5
         end
     end
     return result
