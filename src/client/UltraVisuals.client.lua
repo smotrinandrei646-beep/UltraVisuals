@@ -256,6 +256,17 @@ local fpsLabel = nil
 local monitorLabel = nil
 local cinematicTop = nil
 local cinematicBottom = nil
+local selectedSkin = "Default"
+
+local skinPresets = {
+    {name = "Default", label = "DEFAULT", color = Color3.fromRGB(205, 190, 220)},
+    {name = "Violet", label = "VIOLET", color = Color3.fromRGB(145, 95, 220)},
+    {name = "Shadow", label = "SHADOW", color = Color3.fromRGB(55, 48, 75)},
+    {name = "Ice", label = "ICE", color = Color3.fromRGB(150, 215, 245)},
+    {name = "Rose", label = "ROSE", color = Color3.fromRGB(235, 135, 175)},
+    {name = "Emerald", label = "EMERALD", color = Color3.fromRGB(75, 185, 135)},
+    {name = "Golden", label = "GOLDEN", color = Color3.fromRGB(235, 190, 85)},
+}
 
 local definitions = {
     {page = "Visuals", name = "Motion Blur", description = "Soft camera blur effect", adjustable = true},
@@ -317,7 +328,7 @@ local function sendPresence()
         end
 
         local active = networkEnabled
-        remote:FireServer("Presence", active, active and cosmeticPayload() or {})
+        remote:FireServer("Presence", active, active and cosmeticPayload() or {}, active and selectedSkin or "Default")
     end)
 end
 
@@ -786,6 +797,7 @@ local function makeConfigPayload()
         bindModes = {},
         intensities = {},
         favorites = {},
+        skin = selectedSkin,
     }
     for _, definition in ipairs(definitions) do
         payload.enabled[definition.name] = enabled[definition.name] == true
@@ -832,6 +844,13 @@ local function loadProfile()
         notify(message or "No saved profile.", true)
         return
     end
+
+    selectedSkin = typeof(data.skin) == "string" and data.skin or "Default"
+    local validSkin = false
+    for _, skin in ipairs(skinPresets) do
+        if skin.name == selectedSkin then validSkin = true break end
+    end
+    if not validSkin then selectedSkin = "Default" end
 
     for _, definition in ipairs(definitions) do
         local state = data.enabled and data.enabled[definition.name]
@@ -886,6 +905,7 @@ local function resetProfile()
         end
     end
     networkEnabled = false
+    selectedSkin = "Default"
     enabled["Network Presence"] = false
     sendPresence()
     renderPage(activePage)
@@ -1027,6 +1047,69 @@ local function createInterfacePanel()
     end)
 
     refreshScaleButtons()
+end
+
+local function createSkinPanel(order)
+    local box = create("Frame", scroll, {
+        Name = "CustomSkins",
+        Size = UDim2.new(1, -5, 0, 164),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+    })
+    corner(box, 12)
+    stroke(box, purple, 1, 0.55)
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(14, 9),
+        Size = UDim2.new(1, -28, 0, 22),
+        BackgroundTransparency = 1,
+        Text = "CUSTOM AVATAR SKINS",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = purpleSoft,
+    })
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(14, 31),
+        Size = UDim2.new(1, -28, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "Choose a replicated body-color theme",
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+    })
+    local skinButtons = {}
+    local function refreshSkinButtons()
+        for _, item in ipairs(skinButtons) do
+            item.button.BackgroundColor3 = item.skin.name == selectedSkin and purple or panel
+            item.button.TextColor3 = textColor
+            item.button.Text = (item.skin.name == selectedSkin and "✓ " or "") .. item.skin.label
+        end
+    end
+    for index, skin in ipairs(skinPresets) do
+        local column = (index - 1) % 4
+        local row = math.floor((index - 1) / 4)
+        local button = create("TextButton", box, {
+            Position = UDim2.fromOffset(14 + column * 91, 57 + row * 43),
+            Size = UDim2.fromOffset(84, 36),
+            BackgroundColor3 = panel,
+            Text = skin.label,
+            Font = Enum.Font.GothamBold,
+            TextSize = 9,
+            TextColor3 = textColor,
+        })
+        corner(button, 8)
+        stroke(button, skin.color, 1.5, 0.1)
+        table.insert(skinButtons, {button = button, skin = skin})
+        button.Activated:Connect(function()
+            selectedSkin = skin.name
+            sendPresence()
+            refreshSkinButtons()
+            notify(skin.label .. " skin selected.")
+        end)
+    end
+    refreshSkinButtons()
 end
 
 local function createFeatureCard(definition, order)
@@ -1299,6 +1382,10 @@ renderPage = function(pageName)
         createInterfacePanel()
     end
     local order = pageName == "Settings" and 2 or 0
+    if pageName == "Cosmetics" then
+        createSkinPanel(0)
+        order = 1
+    end
     for _, definition in ipairs(definitions) do
         local shouldShow = definition.page == pageName
             or (pageName == "Favorites" and favorites[definition.name] == true)

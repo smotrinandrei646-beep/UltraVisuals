@@ -26,6 +26,16 @@ local allowedCosmetics = {
     HeartOrbit = true,
 }
 
+local skinPalettes = {
+    Default = nil,
+    Violet = Color3.fromRGB(145, 95, 220),
+    Shadow = Color3.fromRGB(55, 48, 75),
+    Ice = Color3.fromRGB(150, 215, 245),
+    Rose = Color3.fromRGB(235, 135, 175),
+    Emerald = Color3.fromRGB(75, 185, 135),
+    Golden = Color3.fromRGB(235, 190, 85),
+}
+
 local sessions = {}
 local lastRequest = {}
 local configRequestAt = {}
@@ -107,6 +117,7 @@ configRemote.OnServerInvoke = function(player, action, payload)
             bindModes = {},
             intensities = {},
             favorites = {},
+            skin = typeof(payload.skin) == "string" and skinPalettes[payload.skin] ~= nil and payload.skin or "Default",
             savedAt = os.time(),
         }
 
@@ -161,6 +172,46 @@ end
 
 local function isOwner(player)
     return string.lower(player.Name) == string.lower(OWNER_USERNAME)
+end
+
+local function captureOriginalBodyColors(player, character)
+    local bodyColors = character:FindFirstChildOfClass("BodyColors")
+    if not bodyColors then return end
+    local session = sessions[player.UserId]
+    if not session then return end
+    session.originalBodyColors = {
+        HeadColor3 = bodyColors.HeadColor3,
+        LeftArmColor3 = bodyColors.LeftArmColor3,
+        RightArmColor3 = bodyColors.RightArmColor3,
+        LeftLegColor3 = bodyColors.LeftLegColor3,
+        RightLegColor3 = bodyColors.RightLegColor3,
+        TorsoColor3 = bodyColors.TorsoColor3,
+    }
+end
+
+local function applySkin(player, character, skinName)
+    local session = sessions[player.UserId]
+    if not session then return end
+    local bodyColors = character:FindFirstChildOfClass("BodyColors")
+    if not bodyColors then
+        bodyColors = Instance.new("BodyColors")
+        bodyColors.Parent = character
+        captureOriginalBodyColors(player, character)
+    end
+    local palette = skinPalettes[skinName] or nil
+    local color = palette
+    if color then
+        bodyColors.HeadColor3 = color
+        bodyColors.LeftArmColor3 = color
+        bodyColors.RightArmColor3 = color
+        bodyColors.LeftLegColor3 = color
+        bodyColors.RightLegColor3 = color
+        bodyColors.TorsoColor3 = color
+    elseif session.originalBodyColors then
+        for property, original in pairs(session.originalBodyColors) do
+            bodyColors[property] = original
+        end
+    end
 end
 
 local function removeGeneratedCosmetics(character)
@@ -584,6 +635,7 @@ local function applyCosmetics(player)
     end
 
     removeGeneratedCosmetics(character)
+    applySkin(player, character, state.enabled and state.skin or "Default")
 
     if not state.enabled then
         refreshTag(player)
@@ -648,6 +700,7 @@ local function onCharacterAdded(player, character)
     character:WaitForChild("HumanoidRootPart", 10)
     character:WaitForChild("Head", 10)
     task.wait(0.2)
+    captureOriginalBodyColors(player, character)
     applyCosmetics(player)
 end
 
@@ -672,7 +725,7 @@ Players.PlayerRemoving:Connect(function(player)
     configRequestAt[player.UserId] = nil
 end)
 
-presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics)
+presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics, skinName)
     if action ~= "Presence" or typeof(enabled) ~= "boolean" then
         return
     end
@@ -698,9 +751,13 @@ presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics
     end
 
     local owner = isOwner(player)
+    local previous = sessions[player.UserId] or {}
+    local cleanSkin = typeof(skinName) == "string" and skinPalettes[skinName] ~= nil and skinName or "Default"
     sessions[player.UserId] = {
         enabled = owner or enabled,
         cosmetics = (owner or enabled) and cleanCosmetics or {},
+        skin = (owner or enabled) and cleanSkin or "Default",
+        originalBodyColors = previous.originalBodyColors,
     }
 
     applyCosmetics(player)

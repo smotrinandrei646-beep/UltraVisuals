@@ -6,6 +6,8 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 
 ## Included in 0.8.0
 
+- Custom replicated avatar skin palettes in Cosmetics: Default, Violet, Shadow, Ice, Rose, Emerald and Golden.
+- Skin choice is included in profile Save/Load and restores the original avatar colors when Default is selected.
 - New replicated cosmetics: Crystal Wings, Star Halo, Comet Trail and Heart Orbit.
 - New local visuals: Avatar Glow and Violet Atmosphere, including Avatar Glow restoration after respawn.
 - Three new Dashboard presets: Starry Night, Crystal Core and Celestial.
@@ -24,7 +26,7 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 - Profile Save/Load/Reset per Roblox UserId using DataStore.
 - Visuals: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair, FPS Counter, Depth of Field, Sun Rays and Color Correction.
 - Camera: local FOV Controller and Cinematic Bars.
-- Cosmetics: Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo, Floating Crown, Dog Companion, Butterfly Wings and Floating Orbs.
+- Cosmetics: custom body-color skins plus Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo, Floating Crown, Dog Companion, Butterfly Wings, Floating Orbs, Crystal Wings, Star Halo, Comet Trail and Heart Orbit.
 - Settings: Network Presence and Hide Other Tags (local-only).
 - OWNER title checked server-side against username `nnnnjsxcnkjwdc`; displayed name is `Pizza_loveer`.
 
