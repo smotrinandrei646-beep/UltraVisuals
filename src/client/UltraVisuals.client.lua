@@ -1052,7 +1052,7 @@ end
 local function createSkinPanel(order)
     local box = create("Frame", scroll, {
         Name = "CustomSkins",
-        Size = UDim2.new(1, -5, 0, 164),
+        Size = UDim2.new(1, -5, 0, 0),
         BackgroundColor3 = cardColor,
         BorderSizePixel = 0,
         LayoutOrder = order,
@@ -1079,6 +1079,10 @@ local function createSkinPanel(order)
         TextXAlignment = Enum.TextXAlignment.Left,
         TextColor3 = muted,
     })
+    local columns = math.clamp(math.floor((scroll.AbsoluteSize.X - 28) / 91), 2, 4)
+    local rows = math.ceil(#skinPresets / columns)
+    box.Size = UDim2.new(1, -5, 0, 57 + rows * 43 + 10)
+    local cellWidth = math.max(76, (scroll.AbsoluteSize.X - 28) / columns)
     local skinButtons = {}
     local function refreshSkinButtons()
         for _, item in ipairs(skinButtons) do
@@ -1088,11 +1092,11 @@ local function createSkinPanel(order)
         end
     end
     for index, skin in ipairs(skinPresets) do
-        local column = (index - 1) % 4
-        local row = math.floor((index - 1) / 4)
+        local column = (index - 1) % columns
+        local row = math.floor((index - 1) / columns)
         local button = create("TextButton", box, {
-            Position = UDim2.fromOffset(14 + column * 91, 57 + row * 43),
-            Size = UDim2.fromOffset(84, 36),
+            Position = UDim2.fromOffset(14 + column * cellWidth, 57 + row * 43),
+            Size = UDim2.fromOffset(cellWidth - 7, 36),
             BackgroundColor3 = panel,
             Text = skin.label,
             Font = Enum.Font.GothamBold,
