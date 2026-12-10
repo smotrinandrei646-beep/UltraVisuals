@@ -87,7 +87,7 @@ local function updateResponsiveScale()
     local viewport = camera.ViewportSize
     local widthScale = math.max(0.55, (viewport.X - 28) / 820)
     local heightScale = math.max(0.55, (viewport.Y - 28) / 540)
-    mainScale.Scale = math.min(1.1, widthScale, heightScale) * uiScaleMultiplier
+    mainScale.Scale = math.min(1, widthScale, heightScale) * uiScaleMultiplier
 end
 updateResponsiveScale()
 if workspace.CurrentCamera then
