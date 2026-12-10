@@ -1,10 +1,10 @@
 # UltraVisuals
 
-**Version 0.4.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 0.4.1** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Included in 0.4.0
+## Included in 0.4.1
 
 - Dark Purple GUI with Dashboard, Visuals, Camera, Cosmetics, Optimizer, Favorites and Settings.
 - Responsive scaling, draggable window, RightShift toggle and floating reopen button.
@@ -18,11 +18,13 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 
 ## Install in Roblox Studio
 
-1. Open your own experience in Roblox Studio.
-2. Put `src/server/UltraVisuals.server.lua` into a normal **Script** under `ServerScriptService`.
-3. Put `src/client/UltraVisuals.client.lua` into a **LocalScript** under `StarterPlayer > StarterPlayerScripts`.
-4. Publish the experience. To test profiles in Studio, enable **Game Settings > Security > Enable Studio Access to API Services**.
-5. Use **Test > Start** with two players to test replicated cosmetics and player tags.
+1. Open Roblox Studio and create/open your own Baseplate experience.
+2. In Explorer, open `ServerScriptService`. Click **+** → **Script**. Paste all of `src/server/UltraVisuals.server.lua` into it.
+3. In Explorer, open `StarterPlayer` → `StarterPlayerScripts`. Click **+** → **LocalScript**. Paste all of `src/client/UltraVisuals.client.lua` into it.
+4. Press **Play**. The menu should appear automatically. Press **Right Shift** to hide/show it.
+5. If the menu is visible but shared cosmetics do not work, check that the server Script is inside `ServerScriptService`.
+6. Publish the experience and enable **Game Settings > Security > Enable Studio Access to API Services** only if you want to test profile saving.
+7. Use **Test > Start** with two players to test replicated cosmetics and player tags.
 
 The repository includes `default.project.json` for Rojo.
 

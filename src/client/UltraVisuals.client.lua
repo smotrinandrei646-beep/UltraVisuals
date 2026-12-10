@@ -16,9 +16,22 @@ local cardColor = Color3.fromRGB(28, 18, 48)
 local textColor = Color3.fromRGB(245, 240, 255)
 local muted = Color3.fromRGB(155, 142, 173)
 
-local remotes = ReplicatedStorage:WaitForChild("UltraVisualsRemotes")
-local presenceRemote = remotes:WaitForChild("Presence")
-local configRemote = remotes:WaitForChild("Config")
+local REMOTE_FOLDER_NAME = "UltraVisualsRemotes"
+
+local function findRemote(remoteName, timeout)
+    local folder = ReplicatedStorage:FindFirstChild(REMOTE_FOLDER_NAME)
+    if not folder and timeout and timeout > 0 then
+        folder = ReplicatedStorage:WaitForChild(REMOTE_FOLDER_NAME, timeout)
+    end
+    if not folder then
+        return nil
+    end
+    local remote = folder:FindFirstChild(remoteName)
+    if not remote and timeout and timeout > 0 then
+        remote = folder:WaitForChild(remoteName, timeout)
+    end
+    return remote
+end
 
 local oldGui = playerGui:FindFirstChild("UltraVisuals")
 if oldGui then
@@ -273,8 +286,13 @@ local function cosmeticPayload()
 end
 
 local function sendPresence()
+    local remote = findRemote("Presence", 0)
+    if not remote or not remote:IsA("RemoteEvent") then
+        warn("[UltraVisuals] Server Script is missing or not running. The menu will still open, but shared cosmetics and tags are disabled.")
+        return
+    end
     local active = networkEnabled
-    presenceRemote:FireServer("Presence", active, active and cosmeticPayload() or {})
+    remote:FireServer("Presence", active, active and cosmeticPayload() or {})
 end
 
 local function removeEffect(name)
@@ -719,8 +737,13 @@ local function makeConfigPayload()
 end
 
 local function saveProfile()
+    local remote = findRemote("Config", 3)
+    if not remote or not remote:IsA("RemoteFunction") then
+        notify("Server Script not found. Check ServerScriptService.", true)
+        return
+    end
     local ok, success, savedAt, message = pcall(function()
-        return configRemote:InvokeServer("Save", makeConfigPayload())
+        return remote:InvokeServer("Save", makeConfigPayload())
     end)
     if not ok then
         notify("Profile save request failed.", true)
@@ -730,8 +753,13 @@ local function saveProfile()
 end
 
 local function loadProfile()
+    local remote = findRemote("Config", 3)
+    if not remote or not remote:IsA("RemoteFunction") then
+        notify("Server Script not found. Check ServerScriptService.", true)
+        return
+    end
     local ok, success, data, message = pcall(function()
-        return configRemote:InvokeServer("Load")
+        return remote:InvokeServer("Load")
     end)
     if not ok then
         notify("Profile load request failed.", true)
