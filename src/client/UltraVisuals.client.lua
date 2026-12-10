@@ -78,6 +78,7 @@ corner(main, 16)
 stroke(main, purple, 1.4, 0.1)
 
 local mainScale = create("UIScale", main, {Scale = 1})
+local uiScaleMultiplier = 1
 local function updateResponsiveScale()
     local camera = workspace.CurrentCamera
     if not camera then
@@ -86,7 +87,7 @@ local function updateResponsiveScale()
     local viewport = camera.ViewportSize
     local widthScale = math.max(0.55, (viewport.X - 28) / 820)
     local heightScale = math.max(0.55, (viewport.Y - 28) / 540)
-    mainScale.Scale = math.min(1, widthScale, heightScale)
+    mainScale.Scale = math.min(1.1, widthScale, heightScale) * uiScaleMultiplier
 end
 updateResponsiveScale()
 if workspace.CurrentCamera then
@@ -129,7 +130,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.5.0",
+    Text = "VISUALS  •  0.6.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -890,6 +891,93 @@ local function createProfilePanel()
     })
 end
 
+local function createInterfacePanel()
+    local box = create("Frame", scroll, {
+        Name = "InterfaceSettings",
+        Size = UDim2.new(1, -5, 0, 112),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = 1,
+    })
+    corner(box, 12)
+    stroke(box, purple, 1, 0.62)
+
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(14, 9),
+        Size = UDim2.new(1, -28, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "INTERFACE CUSTOMIZATION",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = purpleSoft,
+    })
+
+    create("TextLabel", box, {
+        Position = UDim2.fromOffset(14, 32),
+        Size = UDim2.new(1, -28, 0, 16),
+        BackgroundTransparency = 1,
+        Text = "Interface size",
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+    })
+
+    local scales = {
+        {label = "75%", value = 0.75},
+        {label = "85%", value = 0.85},
+        {label = "95%", value = 0.95},
+        {label = "100%", value = 1},
+        {label = "110%", value = 1.1},
+    }
+
+    local scaleButtons = {}
+    local function refreshScaleButtons()
+        for _, item in ipairs(scaleButtons) do
+            item.button.BackgroundColor3 = math.abs(uiScaleMultiplier - item.value) < 0.001 and purple or panel
+            item.button.TextColor3 = textColor
+        end
+    end
+
+    for index, option in ipairs(scales) do
+        local button = create("TextButton", box, {
+            Position = UDim2.fromOffset(14 + (index - 1) * 67, 60),
+            Size = UDim2.fromOffset(60, 30),
+            BackgroundColor3 = panel,
+            Text = option.label,
+            Font = Enum.Font.GothamBold,
+            TextSize = 10,
+            TextColor3 = textColor,
+        })
+        corner(button, 8)
+        table.insert(scaleButtons, {button = button, value = option.value})
+        button.Activated:Connect(function()
+            uiScaleMultiplier = option.value
+            updateResponsiveScale()
+            refreshScaleButtons()
+            notify("Interface size: " .. option.label)
+        end)
+    end
+
+    local centerButton = create("TextButton", box, {
+        Position = UDim2.new(1, -112, 0, 60),
+        Size = UDim2.fromOffset(98, 30),
+        BackgroundColor3 = panel,
+        Text = "CENTER WINDOW",
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        TextColor3 = purpleSoft,
+    })
+    corner(centerButton, 8)
+    centerButton.Activated:Connect(function()
+        main.Position = UDim2.fromScale(0.5, 0.5)
+        notify("Window position reset.")
+    end)
+
+    refreshScaleButtons()
+end
+
 local function createFeatureCard(definition, order)
     local card = create("Frame", scroll, {
         Name = definition.name:gsub("%s+", ""),
@@ -1035,7 +1123,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.5.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.6.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1154,8 +1242,9 @@ renderPage = function(pageName)
     clearPage()
     if pageName == "Settings" then
         createProfilePanel()
+        createInterfacePanel()
     end
-    local order = pageName == "Settings" and 1 or 0
+    local order = pageName == "Settings" and 2 or 0
     for _, definition in ipairs(definitions) do
         local shouldShow = definition.page == pageName
             or (pageName == "Favorites" and favorites[definition.name] == true)
