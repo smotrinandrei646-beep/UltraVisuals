@@ -1,11 +1,14 @@
 # UltraVisuals
 
-**Version 0.7.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 0.8.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Included in 0.7.0
+## Included in 0.8.0
 
+- New replicated cosmetics: Crystal Wings, Star Halo, Comet Trail and Heart Orbit.
+- New local visuals: Avatar Glow and Violet Atmosphere, including Avatar Glow restoration after respawn.
+- Three new Dashboard presets: Starry Night, Crystal Core and Celestial.
 - Dedicated phone/tablet layout with full-screen responsive panel and compact horizontal navigation.
 - Touch-sized page controls, mobile search placement, and automatic layout switching when rotating or resizing the screen.
 - Desktop layout remains unchanged on wider screens.

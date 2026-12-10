@@ -138,7 +138,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.7.0",
+    Text = "VISUALS  •  0.8.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -267,6 +267,8 @@ local definitions = {
     {page = "Visuals", name = "Depth of Field", description = "Local cinematic focus blur", adjustable = true},
     {page = "Visuals", name = "Sun Rays", description = "Local sunlight glow", adjustable = true},
     {page = "Visuals", name = "Color Correction", description = "Adjust local color grading", adjustable = true},
+    {page = "Visuals", name = "Avatar Glow", description = "A soft local outline around your avatar", adjustable = true},
+    {page = "Visuals", name = "Violet Atmosphere", description = "A violet atmospheric lighting layer", adjustable = true},
     {page = "Cosmetics", name = "Purple Aura", description = "Replicated violet character aura", cosmetic = "PurpleAura", adjustable = true},
     {page = "Cosmetics", name = "Purple Pet", description = "A small floating purple companion", cosmetic = "PurplePet", adjustable = true},
     {page = "Cosmetics", name = "Angel Wings", description = "Neon wings attached to your character", cosmetic = "AngelWings", adjustable = true},
@@ -278,6 +280,10 @@ local definitions = {
     {page = "Cosmetics", name = "Dog Companion", description = "A little purple dog companion", cosmetic = "DogCompanion", adjustable = true},
     {page = "Cosmetics", name = "Butterfly Wings", description = "Translucent violet butterfly wings", cosmetic = "ButterflyWings", adjustable = true},
     {page = "Cosmetics", name = "Floating Orbs", description = "Three glowing orbs around your avatar", cosmetic = "FloatingOrbs", adjustable = true},
+    {page = "Cosmetics", name = "Crystal Wings", description = "Faceted neon crystal wings", cosmetic = "CrystalWings", adjustable = true},
+    {page = "Cosmetics", name = "Star Halo", description = "A glowing star ring above your head", cosmetic = "StarHalo", adjustable = true},
+    {page = "Cosmetics", name = "Comet Trail", description = "A bright violet comet trail", cosmetic = "CometTrail", adjustable = true},
+    {page = "Cosmetics", name = "Heart Orbit", description = "Floating hearts orbit around your avatar", cosmetic = "HeartOrbit", adjustable = true},
     {page = "Camera", name = "FOV Controller", description = "Adjust your local camera field of view", adjustable = true},
     {page = "Camera", name = "Cinematic Bars", description = "Add black cinematic letterbox bars", adjustable = true},
     {page = "Optimizer", name = "Performance Monitor", description = "Show FPS and network ping; does not force graphics changes", adjustable = true},
@@ -542,6 +548,36 @@ local function applyLocalFeature(name, state)
             monitorLabel:Destroy()
             monitorLabel = nil
         end
+    elseif name == "Avatar Glow" then
+        local character = player.Character
+        if state and character then
+            local highlight = character:FindFirstChild("UV_LocalAvatarGlow")
+            if not highlight then
+                highlight = create("Highlight", character, {Name = "UV_LocalAvatarGlow"})
+            end
+            local amount = intensities[name] or 0.5
+            highlight.FillColor = Color3.fromRGB(139, 92, 246)
+            highlight.OutlineColor = Color3.fromRGB(220, 190, 255)
+            highlight.FillTransparency = 0.92 - amount * 0.55
+            highlight.OutlineTransparency = 0.75 - amount * 0.65
+            highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+        elseif character then
+            local highlight = character:FindFirstChild("UV_LocalAvatarGlow")
+            if highlight then highlight:Destroy() end
+        end
+    elseif name == "Violet Atmosphere" then
+        if state then
+            local atmosphere = Lighting:FindFirstChild("UV_VioletAtmosphere") or create("Atmosphere", Lighting, {Name = "UV_VioletAtmosphere"})
+            local amount = intensities[name] or 0.5
+            atmosphere.Density = 0.08 + amount * 0.2
+            atmosphere.Offset = 0.1
+            atmosphere.Color = Color3.fromRGB(190, 160, 255)
+            atmosphere.Decay = Color3.fromRGB(78, 56, 125)
+            atmosphere.Glare = amount * 0.25
+            atmosphere.Haze = amount * 1.4
+        else
+            removeEffect("VioletAtmosphere")
+        end
     end
 end
 
@@ -563,6 +599,13 @@ local function applyFeature(name, state)
         applyLocalFeature(name, state)
     end
 end
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    if enabled["Avatar Glow"] then
+        applyLocalFeature("Avatar Glow", true)
+    end
+end)
 
 local function setEnabled(name, state)
     enabled[name] = state
@@ -1131,7 +1174,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.7.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.8.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1140,7 +1183,7 @@ local function showDashboard()
     })
 
     local presetCard = create("Frame", scroll, {
-        Size = UDim2.new(1, -5, 0, 154),
+        Size = UDim2.new(1, -5, 0, 232),
         BackgroundColor3 = cardColor,
         BorderSizePixel = 0,
         LayoutOrder = 2,
@@ -1164,6 +1207,9 @@ local function showDashboard()
         {name = "ANGELIC", features = {"Angel Wings", "Halo", "Butterfly Wings", "Sun Rays"}},
         {name = "CINEMATIC", features = {"Motion Blur", "Depth of Field", "Bloom", "Cinematic Bars"}},
         {name = "NIGHT VIOLET", features = {"Night Mode", "Color Correction", "Purple Aura", "Floating Crown"}},
+        {name = "STARRY NIGHT", features = {"Star Halo", "Heart Orbit", "Comet Trail", "Bloom"}},
+        {name = "CRYSTAL CORE", features = {"Crystal Wings", "Star Halo", "Avatar Glow", "Violet Atmosphere"}},
+        {name = "CELESTIAL", features = {"Angel Wings", "Crystal Wings", "Halo", "Floating Orbs", "Sun Rays"}},
     }
 
     local function applyPreset(preset)
@@ -1200,7 +1246,7 @@ local function showDashboard()
     end
 
     create("TextLabel", presetCard, {
-        Position = UDim2.fromOffset(16, 126),
+        Position = UDim2.fromOffset(16, 208),
         Size = UDim2.new(1, -32, 0, 18),
         BackgroundTransparency = 1,
         Text = "Presets replace active Visuals, Camera and Cosmetics effects.",

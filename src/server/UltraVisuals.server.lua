@@ -20,6 +20,10 @@ local allowedCosmetics = {
     DogCompanion = true,
     ButterflyWings = true,
     FloatingOrbs = true,
+    CrystalWings = true,
+    StarHalo = true,
+    CometTrail = true,
+    HeartOrbit = true,
 }
 
 local sessions = {}
@@ -53,6 +57,12 @@ local allowedFeatureNames = {
     ["Dog Companion"] = true,
     ["Butterfly Wings"] = true,
     ["Floating Orbs"] = true,
+    ["Crystal Wings"] = true,
+    ["Star Halo"] = true,
+    ["Comet Trail"] = true,
+    ["Heart Orbit"] = true,
+    ["Avatar Glow"] = true,
+    ["Violet Atmosphere"] = true,
 }
 
 local remoteFolder = ReplicatedStorage:FindFirstChild(REMOTE_FOLDER_NAME)
@@ -373,6 +383,91 @@ local function addButterflyWings(root, intensity)
     end
 end
 
+local function addCrystalWings(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local wingHeight = 1.35 + intensity * 1.25
+    local colors = {Color3.fromRGB(190, 150, 255), Color3.fromRGB(130, 100, 255)}
+    for _, side in ipairs({-1, 1}) do
+        local outer = weldCosmeticPart(root, side < 0 and "UV_CrystalWingL" or "UV_CrystalWingR",
+            Vector3.new(0.18, wingHeight, 0.9 + intensity * 0.65), colors[1],
+            CFrame.new(side * 0.92, 0.55, 0.82) * CFrame.Angles(math.rad(12), 0, math.rad(side * 38)), "Wedge", 0.08)
+        outer.Material = Enum.Material.Glass
+        weldCosmeticPart(root, side < 0 and "UV_CrystalInnerL" or "UV_CrystalInnerR",
+            Vector3.new(0.14, wingHeight * 0.62, 0.52), colors[2],
+            CFrame.new(side * 0.55, 0.28, 0.88) * CFrame.Angles(math.rad(8), 0, math.rad(side * 24)), "Wedge", 0.12)
+    end
+end
+
+local function addStarHalo(head, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local size = 1.5 + intensity * 0.7
+    local ring = weldCosmeticPart(head, "UV_StarHaloRing", Vector3.new(0.11, size, size),
+        Color3.fromRGB(255, 220, 150), CFrame.new(0, 1.05, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder, 0.06)
+    local glow = Instance.new("PointLight")
+    glow.Name = "UV_StarHaloGlow"
+    glow.Color = ring.Color
+    glow.Range = 7
+    glow.Brightness = 0.25 + intensity * 0.8
+    glow.Parent = ring
+    for index = 1, 4 do
+        local angle = math.pi * 0.5 * (index - 1)
+        weldCosmeticPart(head, "UV_StarHaloSpark" .. tostring(index), Vector3.new(0.16, 0.16, 0.16),
+            Color3.fromRGB(255, 240, 190), CFrame.new(math.cos(angle) * size * 0.5, 1.05, math.sin(angle) * size * 0.5), Enum.PartType.Ball)
+    end
+end
+
+local function addCometTrail(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local a0 = Instance.new("Attachment")
+    a0.Name = "UV_CometA"
+    a0.Position = Vector3.new(-0.3, -0.85, 0.35)
+    a0.Parent = root
+    local a1 = Instance.new("Attachment")
+    a1.Name = "UV_CometB"
+    a1.Position = Vector3.new(0.3, -0.85, 0.35)
+    a1.Parent = root
+    local trail = Instance.new("Trail")
+    trail.Name = "UV_CometTrail"
+    trail.Attachment0 = a0
+    trail.Attachment1 = a1
+    trail.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 235, 190)),
+        ColorSequenceKeypoint.new(0.45, Color3.fromRGB(196, 160, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 75, 255)),
+    })
+    trail.Lifetime = 0.35 + intensity * 0.85
+    trail.LightEmission = 1
+    trail.MinLength = 0.05
+    trail.Parent = root
+end
+
+local function addHeartOrbit(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local radius = 1.35 + intensity * 0.35
+    for index = 1, 3 do
+        local angle = (math.pi * 2 / 3) * index
+        local marker = weldCosmeticPart(root, "UV_HeartMarker" .. tostring(index), Vector3.new(0.12, 0.12, 0.12),
+            Color3.fromRGB(255, 115, 190), CFrame.new(math.cos(angle) * radius, 1.35, math.sin(angle) * radius), Enum.PartType.Ball, 1)
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "UV_HeartBillboard"
+        billboard.Adornee = marker
+        billboard.Size = UDim2.fromOffset(34, 34)
+        billboard.AlwaysOnTop = true
+        billboard.MaxDistance = 100
+        billboard.Parent = marker
+        local label = Instance.new("TextLabel")
+        label.Name = "Heart"
+        label.BackgroundTransparency = 1
+        label.Size = UDim2.fromScale(1, 1)
+        label.Text = "♥"
+        label.Font = Enum.Font.GothamBlack
+        label.TextScaled = true
+        label.TextColor3 = Color3.fromRGB(255, 125, 195)
+        label.TextStrokeTransparency = 0.25
+        label.Parent = billboard
+    end
+end
+
 local function addFloatingOrbs(root, intensity)
     intensity = math.clamp(intensity or 0.5, 0, 1)
     local radius = 1.25 + intensity * 0.45
@@ -531,6 +626,19 @@ local function applyCosmetics(player)
         if state.cosmetics.FloatingOrbs then
             addFloatingOrbs(root, state.cosmetics.FloatingOrbs)
         end
+        if state.cosmetics.CrystalWings then
+            addCrystalWings(root, state.cosmetics.CrystalWings)
+        end
+        if state.cosmetics.CometTrail then
+            addCometTrail(root, state.cosmetics.CometTrail)
+        end
+        if state.cosmetics.HeartOrbit then
+            addHeartOrbit(root, state.cosmetics.HeartOrbit)
+        end
+        local head = character:FindFirstChild("Head")
+        if head and state.cosmetics.StarHalo then
+            addStarHalo(head, state.cosmetics.StarHalo)
+        end
     end
 
     refreshTag(player)
@@ -579,7 +687,7 @@ presenceRemote.OnServerEvent:Connect(function(player, action, enabled, cosmetics
     if typeof(cosmetics) == "table" then
         local count = 0
         for name, value in pairs(cosmetics) do
-            if count >= 12 then
+            if count >= 16 then
                 break
             end
             if typeof(name) == "string" and allowedCosmetics[name] and (value == true or typeof(value) == "number") then
