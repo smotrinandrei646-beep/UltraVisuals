@@ -129,7 +129,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.4.0",
+    Text = "VISUALS  •  0.4.1",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -1024,7 +1024,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.4.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.4.1\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1293,4 +1293,14 @@ end)
 enabled["Network Presence"] = true
 networkEnabled = true
 sendPresence()
+task.spawn(function()
+    for attempt = 1, 10 do
+        if findRemote("Presence", 0) then
+            sendPresence()
+            return
+        end
+        task.wait(0.5)
+    end
+    warn("[UltraVisuals] Server remotes were not found. The local menu is available; install the server Script to enable shared cosmetics.")
+end)
 renderPage("Dashboard")
