@@ -79,15 +79,23 @@ stroke(main, purple, 1.4, 0.1)
 
 local mainScale = create("UIScale", main, {Scale = 1})
 local uiScaleMultiplier = 1
+local mobileMode = false
 local function updateResponsiveScale()
     local camera = workspace.CurrentCamera
     if not camera then
         return
     end
     local viewport = camera.ViewportSize
-    local widthScale = math.max(0.55, (viewport.X - 28) / 820)
-    local heightScale = math.max(0.55, (viewport.Y - 28) / 540)
-    mainScale.Scale = math.min(1, widthScale, heightScale) * uiScaleMultiplier
+    mobileMode = viewport.X <= 700 or UserInputService.TouchEnabled
+    if mobileMode then
+        main.Size = UDim2.fromOffset(math.max(280, viewport.X - 16), math.max(320, viewport.Y - 16))
+        mainScale.Scale = uiScaleMultiplier
+    else
+        main.Size = UDim2.fromOffset(820, 540)
+        local widthScale = math.max(0.4, (viewport.X - 28) / 820)
+        local heightScale = math.max(0.4, (viewport.Y - 28) / 540)
+        mainScale.Scale = math.min(1, widthScale, heightScale) * uiScaleMultiplier
+    end
 end
 updateResponsiveScale()
 if workspace.CurrentCamera then
@@ -130,7 +138,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.6.0",
+    Text = "VISUALS  •  0.7.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -169,7 +177,7 @@ local pageTitle = create("TextLabel", header, {
     TextColor3 = textColor,
 })
 
-create("TextLabel", header, {
+local subtitleLabel = create("TextLabel", header, {
     Position = UDim2.fromOffset(9, 43),
     Size = UDim2.new(0.58, 0, 0, 19),
     BackgroundTransparency = 1,
@@ -1123,7 +1131,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.6.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.7.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1279,6 +1287,86 @@ for index, name in ipairs(tabNames) do
     tabButtons[name] = button
 end
 
+local mobileNav = create("ScrollingFrame", main, {
+    Name = "MobileNavigation",
+    Position = UDim2.new(0, 8, 1, -62),
+    Size = UDim2.new(1, -16, 0, 54),
+    BackgroundColor3 = panel,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 2,
+    ScrollBarImageColor3 = purple,
+    CanvasSize = UDim2.fromOffset(0, 0),
+    Visible = false,
+})
+corner(mobileNav, 12)
+stroke(mobileNav, purple, 1, 0.45)
+local mobileNavLayout = create("UIListLayout", mobileNav, {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 6),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    VerticalAlignment = Enum.VerticalAlignment.Center,
+})
+create("UIPadding", mobileNav, {
+    PaddingLeft = UDim.new(0, 6),
+    PaddingRight = UDim.new(0, 6),
+})
+mobileNavLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    mobileNav.CanvasSize = UDim2.fromOffset(mobileNavLayout.AbsoluteContentSize.X + 12, 0)
+end)
+
+local function applyDeviceLayout()
+    local isMobile = mobileMode
+    sidebar.Visible = not isMobile
+    mobileNav.Visible = isMobile
+    if isMobile then
+        content.Position = UDim2.fromOffset(8, 0)
+        content.Size = UDim2.new(1, -16, 1, 0)
+        header.Size = UDim2.new(1, 0, 0, 90)
+        pageTitle.Position = UDim2.fromOffset(8, 10)
+        pageTitle.Size = UDim2.new(1, -58, 0, 30)
+        pageTitle.TextSize = 19
+        subtitleLabel.Visible = false
+        search.AnchorPoint = Vector2.new(0, 0)
+        search.Position = UDim2.fromOffset(8, 48)
+        search.Size = UDim2.new(1, -58, 0, 34)
+        pages.Position = UDim2.fromOffset(0, 96)
+        pages.Size = UDim2.new(1, 0, 1, -164)
+        closeButton.Position = UDim2.new(1, -8, 0, 9)
+        closeButton.Size = UDim2.fromOffset(36, 36)
+        for _, name in ipairs(tabNames) do
+            local button = tabButtons[name]
+            button.Parent = mobileNav
+            button.Size = UDim2.fromOffset(88, 42)
+            button.Text = name
+            button.TextXAlignment = Enum.TextXAlignment.Center
+            button.TextSize = 10
+        end
+    else
+        content.Position = UDim2.fromOffset(192, 0)
+        content.Size = UDim2.new(1, -204, 1, 0)
+        header.Size = UDim2.new(1, 0, 0, 76)
+        pageTitle.Position = UDim2.fromOffset(8, 13)
+        pageTitle.Size = UDim2.new(0.48, 0, 0, 30)
+        pageTitle.TextSize = 22
+        subtitleLabel.Visible = true
+        search.AnchorPoint = Vector2.new(1, 0)
+        search.Position = UDim2.new(1, -8, 0, 19)
+        search.Size = UDim2.fromOffset(205, 34)
+        pages.Position = UDim2.fromOffset(0, 82)
+        pages.Size = UDim2.new(1, 0, 1, -90)
+        closeButton.Position = UDim2.new(1, -220, 0, 19)
+        closeButton.Size = UDim2.fromOffset(30, 34)
+        for _, name in ipairs(tabNames) do
+            local button = tabButtons[name]
+            button.Parent = navHolder
+            button.Size = UDim2.new(1, 0, 0, 38)
+            button.Text = "  " .. name
+            button.TextXAlignment = Enum.TextXAlignment.Left
+            button.TextSize = 12
+        end
+    end
+end
+
 search:GetPropertyChangedSignal("Text"):Connect(function()
     if activePage == "Dashboard" then
         return
@@ -1305,6 +1393,26 @@ local closeButton = create("TextButton", header, {
     TextColor3 = purpleSoft,
 })
 corner(closeButton, 8)
+applyDeviceLayout()
+updateResponsiveScale()
+applyDeviceLayout()
+
+if workspace.CurrentCamera then
+    workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        updateResponsiveScale()
+        applyDeviceLayout()
+    end)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            updateResponsiveScale()
+            applyDeviceLayout()
+        end)
+        updateResponsiveScale()
+        applyDeviceLayout()
+    end
+end)
 
 local mobileToggle = create("TextButton", gui, {
     Name = "UltraVisualsOpen",

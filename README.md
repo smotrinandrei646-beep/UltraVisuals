@@ -1,10 +1,14 @@
 # UltraVisuals
 
-**Version 0.6.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 0.7.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Included in 0.6.0
+## Included in 0.7.0
+
+- Dedicated phone/tablet layout with full-screen responsive panel and compact horizontal navigation.
+- Touch-sized page controls, mobile search placement, and automatic layout switching when rotating or resizing the screen.
+- Desktop layout remains unchanged on wider screens.
 
 - Interface customization: choose 75%, 85%, 95%, 100% or 110% UI scale, with automatic viewport fitting.
 - Center Window button restores the dashboard to the middle of the screen.
