@@ -129,7 +129,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.4.1",
+    Text = "VISUALS  •  0.5.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -237,6 +237,7 @@ local waitingForBind = nil
 local draggingSlider = false
 local activeSlider = nil
 local networkEnabled = true
+local presenceSequence = 0
 local localEffects = {}
 local savedLighting = nil
 local savedFov = nil
@@ -286,13 +287,23 @@ local function cosmeticPayload()
 end
 
 local function sendPresence()
-    local remote = findRemote("Presence", 0)
-    if not remote or not remote:IsA("RemoteEvent") then
-        warn("[UltraVisuals] Server Script is missing or not running. The menu will still open, but shared cosmetics and tags are disabled.")
-        return
-    end
-    local active = networkEnabled
-    remote:FireServer("Presence", active, active and cosmeticPayload() or {})
+    presenceSequence += 1
+    local currentSequence = presenceSequence
+
+    task.delay(0.2, function()
+        if currentSequence ~= presenceSequence then
+            return
+        end
+
+        local remote = findRemote("Presence", 0)
+        if not remote or not remote:IsA("RemoteEvent") then
+            warn("[UltraVisuals] Server Script is missing or not running. The menu will still open, but shared cosmetics and tags are disabled.")
+            return
+        end
+
+        local active = networkEnabled
+        remote:FireServer("Presence", active, active and cosmeticPayload() or {})
+    end)
 end
 
 local function removeEffect(name)
@@ -603,7 +614,7 @@ local function createSettingsPopup(definition)
         ZIndex = 22,
     })
     corner(close, 8)
-    close.MouseButton1Click:Connect(function()
+    close.Activated:Connect(function()
         draggingSlider = false
         activeSlider = nil
         overlay:Destroy()
@@ -663,7 +674,7 @@ local function createSettingsPopup(definition)
         ZIndex = 22,
     })
     corner(modeButton, 8)
-    modeButton.MouseButton1Click:Connect(function()
+    modeButton.Activated:Connect(function()
         local nextMode = (bindModes[definition.name] or "Toggle") == "Toggle" and "Hold" or "Toggle"
         bindModes[definition.name] = nextMode
         modeButton.Text = "Bind mode: " .. nextMode
@@ -865,7 +876,7 @@ local function createProfilePanel()
             TextColor3 = textColor,
         })
         corner(button, 8)
-        button.MouseButton1Click:Connect(action.callback)
+        button.Activated:Connect(action.callback)
     end
     create("TextLabel", box, {
         Position = UDim2.new(0, 14, 1, -22),
@@ -924,7 +935,7 @@ local function createFeatureCard(definition, order)
         TextColor3 = textColor,
     })
     corner(toggle, 8)
-    toggle.MouseButton1Click:Connect(function()
+    toggle.Activated:Connect(function()
         setEnabled(definition.name, not enabled[definition.name])
     end)
 
@@ -939,7 +950,7 @@ local function createFeatureCard(definition, order)
         TextColor3 = purpleSoft,
     })
     corner(bind, 8)
-    bind.MouseButton1Click:Connect(function()
+    bind.Activated:Connect(function()
         waitingForBind = definition.name
         bind.Text = "PRESS..."
         bind.BackgroundColor3 = purple
@@ -956,7 +967,7 @@ local function createFeatureCard(definition, order)
         TextColor3 = purpleSoft,
     })
     corner(settingsButton, 8)
-    settingsButton.MouseButton1Click:Connect(function()
+    settingsButton.Activated:Connect(function()
         createSettingsPopup(definition)
     end)
 
@@ -971,7 +982,7 @@ local function createFeatureCard(definition, order)
         TextColor3 = purpleSoft,
     })
     corner(favoriteButton, 8)
-    favoriteButton.MouseButton1Click:Connect(function()
+    favoriteButton.Activated:Connect(function()
         favorites[definition.name] = not favorites[definition.name]
         favoriteButton.Text = favorites[definition.name] and "★" or "☆"
         if activePage == "Favorites" and not favorites[definition.name] then
@@ -1024,7 +1035,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.4.1\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  0.5.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1032,11 +1043,82 @@ local function showDashboard()
         TextColor3 = muted,
     })
 
+    local presetCard = create("Frame", scroll, {
+        Size = UDim2.new(1, -5, 0, 154),
+        BackgroundColor3 = cardColor,
+        BorderSizePixel = 0,
+        LayoutOrder = 2,
+    })
+    corner(presetCard, 12)
+    stroke(presetCard, purple, 1, 0.65)
+
+    create("TextLabel", presetCard, {
+        Position = UDim2.fromOffset(16, 10),
+        Size = UDim2.new(1, -32, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "QUICK PRESETS",
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = purpleSoft,
+    })
+
+    local presets = {
+        {name = "VIOLET DREAM", features = {"Bloom", "Purple Aura", "Halo", "Floating Orbs"}},
+        {name = "ANGELIC", features = {"Angel Wings", "Halo", "Butterfly Wings", "Sun Rays"}},
+        {name = "CINEMATIC", features = {"Motion Blur", "Depth of Field", "Bloom", "Cinematic Bars"}},
+        {name = "NIGHT VIOLET", features = {"Night Mode", "Color Correction", "Purple Aura", "Floating Crown"}},
+    }
+
+    local function applyPreset(preset)
+        for _, definition in ipairs(definitions) do
+            if definition.page == "Visuals" or definition.page == "Camera" or definition.page == "Cosmetics" then
+                setEnabled(definition.name, false)
+            end
+        end
+
+        for _, featureName in ipairs(preset.features) do
+            setEnabled(featureName, true)
+        end
+
+        notify(preset.name .. " preset applied.")
+    end
+
+    for index, preset in ipairs(presets) do
+        local column = (index - 1) % 2
+        local row = math.floor((index - 1) / 2)
+        local button = create("TextButton", presetCard, {
+            Position = UDim2.new(column == 0 and 0 or 0.5, column == 0 and 14 or 4, 0, 38 + row * 42),
+            Size = UDim2.new(0.5, -22, 0, 36),
+            BackgroundColor3 = panel,
+            Text = preset.name,
+            Font = Enum.Font.GothamBold,
+            TextSize = 10,
+            TextColor3 = textColor,
+        })
+        corner(button, 8)
+        stroke(button, purple, 1, 0.75)
+        button.Activated:Connect(function()
+            applyPreset(preset)
+        end)
+    end
+
+    create("TextLabel", presetCard, {
+        Position = UDim2.fromOffset(16, 126),
+        Size = UDim2.new(1, -32, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "Presets replace active Visuals, Camera and Cosmetics effects.",
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = muted,
+    })
+
     local hint = create("Frame", scroll, {
         Size = UDim2.new(1, -5, 0, 86),
         BackgroundColor3 = cardColor,
         BorderSizePixel = 0,
-        LayoutOrder = 2,
+        LayoutOrder = 3,
     })
     corner(hint, 12)
     create("TextLabel", hint, {
@@ -1102,7 +1184,7 @@ for index, name in ipairs(tabNames) do
         LayoutOrder = index,
     })
     corner(button, 9)
-    button.MouseButton1Click:Connect(function()
+    button.Activated:Connect(function()
         renderPage(name)
     end)
     tabButtons[name] = button
@@ -1156,11 +1238,11 @@ local function setPanelVisible(state)
     mobileToggle.Visible = not state
 end
 
-mobileToggle.MouseButton1Click:Connect(function()
+mobileToggle.Activated:Connect(function()
     setPanelVisible(true)
 end)
 
-closeButton.MouseButton1Click:Connect(function()
+closeButton.Activated:Connect(function()
     setPanelVisible(false)
 end)
 

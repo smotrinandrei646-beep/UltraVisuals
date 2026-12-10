@@ -1,13 +1,15 @@
 # UltraVisuals
 
-**Version 0.4.1** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 0.5.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Included in 0.4.1
+## Included in 0.5.0
 
 - Dark Purple GUI with Dashboard, Visuals, Camera, Cosmetics, Optimizer, Favorites and Settings.
-- Responsive scaling, draggable window, RightShift toggle and floating reopen button.
+- Responsive scaling, draggable window, RightShift toggle, floating reopen button and touch-friendly controls.
+- Four Dashboard presets: Violet Dream, Angelic, Cinematic and Night Violet. Presets replace active Visuals, Camera and Cosmetics effects.
+- Cosmetic network updates are batched to avoid dropping rapid consecutive changes.
 - Per-feature toggles, keybinds, Toggle/Hold modes, intensity sliders and favorites.
 - Profile Save/Load/Reset per Roblox UserId using DataStore.
 - Visuals: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair, FPS Counter, Depth of Field, Sun Rays and Color Correction.
