@@ -1,11 +1,13 @@
 # UltraVisuals
 
-**Version 0.8.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
+**Version 1.0.0** — Dark Purple Aesthetic visual effects and cosmetic companions for Roblox experiences that install both the server and client components.
 
 This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosmetics and player tags only work in experiences where the developer installs the server script.
 
-## Included in 0.8.0
+## Included in 1.0.0
 
+- Four new replicated cosmetics: Phoenix Wings, Moon Halo, Orbiting Stars and Sparkle Aura.
+- Three new Dashboard presets: Phoenix, Moonlight and Starfall.
 - Custom replicated avatar skin palettes in Cosmetics: Default, Violet, Shadow, Ice, Rose, Emerald and Golden.
 - Skin choice is included in profile Save/Load and restores the original avatar colors when Default is selected.
 - New replicated cosmetics: Crystal Wings, Star Halo, Comet Trail and Heart Orbit.
@@ -26,7 +28,7 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 - Profile Save/Load/Reset per Roblox UserId using DataStore.
 - Visuals: Motion Blur, Bloom, Fullbright, Night Mode, Crosshair, FPS Counter, Depth of Field, Sun Rays and Color Correction.
 - Camera: local FOV Controller and Cinematic Bars.
-- Cosmetics: custom body-color skins plus Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo, Floating Crown, Dog Companion, Butterfly Wings, Floating Orbs, Crystal Wings, Star Halo, Comet Trail and Heart Orbit.
+- Cosmetics: custom body-color skins plus Purple Aura, Purple Pet, Angel Wings, Rainbow Trail, Cat Companion, Ghost Companion, Halo, Floating Crown, Dog Companion, Butterfly Wings, Floating Orbs, Crystal Wings, Star Halo, Comet Trail, Heart Orbit, Phoenix Wings, Moon Halo, Orbiting Stars and Sparkle Aura.
 - Settings: Network Presence and Hide Other Tags (local-only).
 - OWNER title checked server-side against username `nnnnjsxcnkjwdc`; displayed name is `Pizza_loveer`.
 
@@ -41,6 +43,12 @@ This is a **Roblox Studio project**, not a Solara/executor injector. Shared cosm
 7. Use **Test > Start** with two players to test replicated cosmetics and player tags.
 
 The repository includes `default.project.json` for Rojo.
+
+## Final 1.0.0 release notes
+
+- The final release expands the replicated cosmetics catalog and adds three themed presets.
+- All new cosmetic requests are validated on the server and use intensity values clamped between 0 and 1.
+- Existing profiles, saved skin palettes, mobile layout, keybinds and interface scale remain supported.
 
 ## Important limitations
 

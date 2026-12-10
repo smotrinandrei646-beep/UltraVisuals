@@ -138,7 +138,7 @@ create("TextLabel", sidebar, {
     Position = UDim2.fromOffset(19, 48),
     Size = UDim2.new(1, -30, 0, 20),
     BackgroundTransparency = 1,
-    Text = "VISUALS  •  0.8.0",
+    Text = "VISUALS  •  1.0.0",
     Font = Enum.Font.GothamBold,
     TextSize = 10,
     TextXAlignment = Enum.TextXAlignment.Left,
@@ -295,6 +295,10 @@ local definitions = {
     {page = "Cosmetics", name = "Star Halo", description = "A glowing star ring above your head", cosmetic = "StarHalo", adjustable = true},
     {page = "Cosmetics", name = "Comet Trail", description = "A bright violet comet trail", cosmetic = "CometTrail", adjustable = true},
     {page = "Cosmetics", name = "Heart Orbit", description = "Floating hearts orbit around your avatar", cosmetic = "HeartOrbit", adjustable = true},
+    {page = "Cosmetics", name = "Phoenix Wings", description = "Layered glowing phoenix feathers", cosmetic = "PhoenixWings", adjustable = true},
+    {page = "Cosmetics", name = "Moon Halo", description = "A moon-inspired golden halo", cosmetic = "MoonHalo", adjustable = true},
+    {page = "Cosmetics", name = "Orbiting Stars", description = "Five stars circling your avatar", cosmetic = "OrbitingStars", adjustable = true},
+    {page = "Cosmetics", name = "Sparkle Aura", description = "A soft icy sparkle outline", cosmetic = "SparkleAura", adjustable = true},
     {page = "Camera", name = "FOV Controller", description = "Adjust your local camera field of view", adjustable = true},
     {page = "Camera", name = "Cinematic Bars", description = "Add black cinematic letterbox bars", adjustable = true},
     {page = "Optimizer", name = "Performance Monitor", description = "Show FPS and network ping; does not force graphics changes", adjustable = true},
@@ -1261,7 +1265,7 @@ local function showDashboard()
         Position = UDim2.fromOffset(18, 57),
         Size = UDim2.new(1, -36, 0, 72),
         BackgroundTransparency = 1,
-        Text = "Dark Purple Aesthetic  •  0.8.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
+        Text = "Dark Purple Aesthetic  •  1.0.0\nVisual effects, replicated cosmetics and per-feature keybinds.\nPress RightShift to hide or show this panel.",
         Font = Enum.Font.Gotham,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
@@ -1270,7 +1274,7 @@ local function showDashboard()
     })
 
     local presetCard = create("Frame", scroll, {
-        Size = UDim2.new(1, -5, 0, 232),
+        Size = UDim2.new(1, -5, 0, 274),
         BackgroundColor3 = cardColor,
         BorderSizePixel = 0,
         LayoutOrder = 2,
@@ -1297,6 +1301,9 @@ local function showDashboard()
         {name = "STARRY NIGHT", features = {"Star Halo", "Heart Orbit", "Comet Trail", "Bloom"}},
         {name = "CRYSTAL CORE", features = {"Crystal Wings", "Star Halo", "Avatar Glow", "Violet Atmosphere"}},
         {name = "CELESTIAL", features = {"Angel Wings", "Crystal Wings", "Halo", "Floating Orbs", "Sun Rays"}},
+        {name = "PHOENIX", features = {"Phoenix Wings", "Sparkle Aura", "Comet Trail", "Bloom"}},
+        {name = "MOONLIGHT", features = {"Moon Halo", "Orbiting Stars", "Violet Atmosphere", "Night Mode"}},
+        {name = "STARFALL", features = {"Orbiting Stars", "Star Halo", "Sparkle Aura", "Heart Orbit"}},
     }
 
     local function applyPreset(preset)
@@ -1333,7 +1340,7 @@ local function showDashboard()
     end
 
     create("TextLabel", presetCard, {
-        Position = UDim2.fromOffset(16, 208),
+        Position = UDim2.fromOffset(16, 250),
         Size = UDim2.new(1, -32, 0, 18),
         BackgroundTransparency = 1,
         Text = "Presets replace active Visuals, Camera and Cosmetics effects.",

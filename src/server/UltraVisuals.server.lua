@@ -24,6 +24,10 @@ local allowedCosmetics = {
     StarHalo = true,
     CometTrail = true,
     HeartOrbit = true,
+    PhoenixWings = true,
+    MoonHalo = true,
+    OrbitingStars = true,
+    SparkleAura = true,
 }
 
 local skinPalettes = {
@@ -71,6 +75,10 @@ local allowedFeatureNames = {
     ["Star Halo"] = true,
     ["Comet Trail"] = true,
     ["Heart Orbit"] = true,
+    ["Phoenix Wings"] = true,
+    ["Moon Halo"] = true,
+    ["Orbiting Stars"] = true,
+    ["Sparkle Aura"] = true,
     ["Avatar Glow"] = true,
     ["Violet Atmosphere"] = true,
 }
@@ -569,6 +577,105 @@ local function addRainbowTrail(root, intensity)
     trail.Parent = root
 end
 
+
+local function addPhoenixWings(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local height = 1.25 + intensity * 1.1
+    local colors = {
+        Color3.fromRGB(255, 190, 105),
+        Color3.fromRGB(255, 115, 95),
+        Color3.fromRGB(190, 95, 255),
+    }
+    for _, side in ipairs({-1, 1}) do
+        for index = 1, 3 do
+            local feather = weldCosmeticPart(
+                root,
+                (side < 0 and "UV_PhoenixL" or "UV_PhoenixR") .. tostring(index),
+                Vector3.new(0.16, height * (1 - (index - 1) * 0.16), 0.48 + intensity * 0.28),
+                colors[index],
+                CFrame.new(side * (0.62 + index * 0.16), 0.48 - (index - 1) * 0.18, 0.82)
+                    * CFrame.Angles(math.rad(8), 0, math.rad(side * (25 + index * 9))),
+                "Wedge",
+                0.08
+            )
+            feather.Material = Enum.Material.Neon
+        end
+    end
+end
+
+local function addMoonHalo(head, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local size = 1.35 + intensity * 0.55
+    local ring = weldCosmeticPart(
+        head,
+        "UV_MoonHaloRing",
+        Vector3.new(0.1, size, size),
+        Color3.fromRGB(245, 220, 160),
+        CFrame.new(0, 1.12, 0) * CFrame.Angles(0, 0, math.rad(90)),
+        Enum.PartType.Cylinder,
+        0.12
+    )
+    local moon = weldCosmeticPart(
+        head,
+        "UV_MoonHaloMoon",
+        Vector3.new(0.34, 0.34, 0.34),
+        Color3.fromRGB(255, 238, 185),
+        CFrame.new(size * 0.48, 1.12, 0),
+        Enum.PartType.Ball,
+        0.02
+    )
+    local light = Instance.new("PointLight")
+    light.Name = "UV_MoonHaloGlow"
+    light.Color = moon.Color
+    light.Range = 7
+    light.Brightness = 0.25 + intensity * 0.8
+    light.Parent = ring
+end
+
+local function addOrbitingStars(root, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local radius = 1.35 + intensity * 0.45
+    for index = 1, 5 do
+        local angle = (math.pi * 2 / 5) * index
+        local star = weldCosmeticPart(
+            root,
+            "UV_OrbitStar" .. tostring(index),
+            Vector3.new(0.2 + intensity * 0.08, 0.2 + intensity * 0.08, 0.2 + intensity * 0.08),
+            Color3.fromRGB(255, 225, 145),
+            CFrame.new(math.cos(angle) * radius, 1.05 + math.sin(angle * 2) * 0.28, math.sin(angle) * radius),
+            Enum.PartType.Ball
+        )
+        local light = Instance.new("PointLight")
+        light.Name = "UV_OrbitStarGlow"
+        light.Color = star.Color
+        light.Range = 3.5
+        light.Brightness = 0.2 + intensity * 0.35
+        light.Parent = star
+    end
+end
+
+local function addSparkleAura(character, intensity)
+    intensity = math.clamp(intensity or 0.5, 0, 1)
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "UV_SparkleAura"
+    highlight.Adornee = character
+    highlight.FillColor = Color3.fromRGB(175, 220, 255)
+    highlight.OutlineColor = Color3.fromRGB(235, 248, 255)
+    highlight.FillTransparency = 0.96 - intensity * 0.18
+    highlight.OutlineTransparency = 0.55 - intensity * 0.35
+    highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+    highlight.Parent = character
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if root then
+        local light = Instance.new("PointLight")
+        light.Name = "UV_SparkleGlow"
+        light.Color = Color3.fromRGB(175, 220, 255)
+        light.Range = 5 + intensity * 3
+        light.Brightness = 0.15 + intensity * 0.45
+        light.Parent = root
+    end
+end
+
 local function refreshTag(player)
     local character = player.Character
     if not character then
@@ -690,6 +797,18 @@ local function applyCosmetics(player)
         local head = character:FindFirstChild("Head")
         if head and state.cosmetics.StarHalo then
             addStarHalo(head, state.cosmetics.StarHalo)
+        end
+        if state.cosmetics.PhoenixWings then
+            addPhoenixWings(root, state.cosmetics.PhoenixWings)
+        end
+        if head and state.cosmetics.MoonHalo then
+            addMoonHalo(head, state.cosmetics.MoonHalo)
+        end
+        if state.cosmetics.OrbitingStars then
+            addOrbitingStars(root, state.cosmetics.OrbitingStars)
+        end
+        if state.cosmetics.SparkleAura then
+            addSparkleAura(character, state.cosmetics.SparkleAura)
         end
     end
 
